@@ -8,4 +8,5 @@ COPY --chown=nelux app ./app
 USER nelux
 VOLUME /datos
 EXPOSE 8000
-CMD ["gunicorn", "-w", "1", "--threads", "8", "-b", "0.0.0.0:8000", "--worker-tmp", "/dev/shm", "--no-control-socket", "app.main:app"]
+# --keep-alive 0: con conexiones persistentes, Burp a veces responde "No response received from remote server".
+CMD ["gunicorn", "-w", "1", "--threads", "8", "--keep-alive", "0", "-b", "0.0.0.0:8000", "--worker-tmp", "/dev/shm", "--no-control-socket", "app.main:app"]

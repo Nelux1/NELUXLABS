@@ -69,7 +69,7 @@ def filtro():
     host = request.host.split(":")[0]
     if host not in ("localhost", "127.0.0.1", "neluxlabs.test"):
         abort(403)
-    if request.endpoint in ("static", "inicio", "entrar"):
+    if request.endpoint in ("static", "inicio", "entrar", "ayuda"):
         return
     if not session.get("nombre"):
         return redirect(url_for("inicio"))
@@ -114,6 +114,12 @@ def salir():
     chequear()
     session.clear()
     return redirect(url_for("inicio"))
+
+
+@app.get("/ayuda")
+def ayuda():
+    nombre, _, puerto = request.host.partition(":")
+    return render_template("ayuda.html", por_nombre=nombre == "neluxlabs.test", puerto=puerto or "8000")
 
 
 @app.route("/desafio/<lab>", methods=["GET", "POST"])
