@@ -84,6 +84,7 @@ DATOS=.datos .venv/bin/gunicorn --threads 8 -b 127.0.0.1:8000 app.main:app
 
 - **El puerto 8000 está ocupado:** en `docker-compose.yml` cambiá `127.0.0.1:8000:8000` por `127.0.0.1:8001:8000` y entrá por el 8001. No saques el `127.0.0.1`: evita que otros equipos de tu red entren.
 - **`Cannot connect to the Docker daemon`:** Docker está apagado. Ejecutá `sudo systemctl start docker`.
+- **Burp dice `Unknown host: neluxlabs.test`:** falta la línea en `/etc/hosts`, o la agregaste recién y Burp todavía recuerda la respuesta anterior. Esperá medio minuto y recargá.
 - **La flag no es válida:** fijate que hayas entrado con el mismo nombre y código con los que la conseguiste.
 
 ## Sumar un laboratorio
