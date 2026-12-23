@@ -35,6 +35,9 @@ Docker se apaga al reiniciar la PC. Para volver a prender todo, ejecutá `./inst
 3. Explotá la falla hasta conseguir una flag como `NELUX{0123456789abcdef}`.
 4. Cargá la flag y contá en una o dos frases cómo lo hiciste. Ahí se muestra qué falla era y cómo se corrige.
 5. Desde el inicio podés descargar un comprobante en PDF.
+6. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
+
+Tu progreso se guarda en tu máquina y no se pierde al apagar NELUXLABS, al reiniciar la PC ni al actualizarlo. Solo se borra con `sudo docker compose down -v`.
 
 Si te trabás, cada laboratorio tiene tres pistas.
 

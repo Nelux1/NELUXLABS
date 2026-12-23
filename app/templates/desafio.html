@@ -1,6 +1,22 @@
-{% extends "base.html" %}{% block t %}{{ l.nombre }} · NELUXLABS{% endblock %}{% block c %}<div class="kick">CLASE {{ l.clase }} · {{ l.nivel }}</div><h1>{{ l.nombre }}</h1>
+{% extends "base.html" %}{% block t %}{{ l.nombre }} · NELUXLABS{% endblock %}{% block c %}
+{% macro seguir() %}<div class="acciones">{% if sig %}<a class="btn" href="/desafio/{{ sig }}">Siguiente laboratorio</a>{% endif %}<a class="btn b2" href="/">Volver a los laboratorios</a></div>{% endmacro %}
+<p class="miga"><a href="/">← Volver a los laboratorios</a></p>
+<div class="kick">CLASE {{ l.clase }} · {{ l.nivel }}</div><h1>{{ l.nombre }}</h1>
+{% if resuelto %}
+<div class="caja ok"><h2>✔ Resuelto</h2><p>{{ hecho.nombre }} · {{ hecho.fecha }}{% if hecho.veces > 1 %} · lo hiciste {{ hecho.veces }} veces{% endif %}</p><p class="suave">{{ hecho.como }}</p>
+{% if not sig %}<p>Completaste todos los laboratorios abiertos.</p>{% endif %}<div class="acciones">{% if sig %}<a class="btn" href="/desafio/{{ sig }}">Siguiente laboratorio</a>{% endif %}<a class="btn b2" href="/">Volver a los laboratorios</a><form method="post" action="/desafio/{{ id }}/rehacer"><input type="hidden" name="csrf" value="{{ token() }}"><button class="b2">Volver a hacerlo</button></form></div></div>
+<div class="caja"><p style="margin-top:0"><span class="tag">{{ l.vuln }}</span> {{ l.owasp }}</p><p class="frase">{{ l.frase }}</p>
+<h2>Qué hiciste</h2><ol>{% for p in l.pasos %}<li>{{ p }}</li>{% endfor %}</ol>
+<div class="par"><div><h3>{{ l.comparar[0] }}</h3><pre>{{ l.comparar[1] }}</pre></div><div><h3>{{ l.comparar[2] }}</h3><pre class="no">{{ l.comparar[3] }}</pre></div></div>
+<h2>Por qué funcionó</h2><p>{{ l.porque }}</p></div>
+<div class="caja"><h2>Qué podría hacer un atacante</h2><p>{{ l.impacto }}</p></div>
+<div class="caja"><h2>Cómo se corrige</h2><p>{{ l.corregir }}</p><h3>Con la falla</h3><pre class="no">{{ l.mal }}</pre><h3>Corregido</h3><pre>{{ l.bien }}</pre>
+<h2>Lo que no alcanza</h2><ul>{% for x in l.noalcanza %}<li>{{ x }}</li>{% endfor %}</ul></div>
+<div class="caja"><h2>Cómo reconocerlo en otro sitio</h2><p>{{ l.reconocer }}</p>{{ seguir() }}</div>
+{% if festejo %}<div id="festejo" role="dialog" aria-modal="true" aria-labelledby="ft"><canvas aria-hidden="true"></canvas><div class="premio"><p id="ft">¡FELICITACIONES!</p><p>{{ session.nombre }}, resolviste<br><b>{{ l.nombre }}</b></p><button id="cerrar">Ver la explicación</button>{% if sig %}<a class="btn b2" href="/desafio/{{ sig }}">Siguiente laboratorio</a>{% endif %}</div></div><script src="/static/festejo.js"></script>{% endif %}
+{% else %}
+{% if hecho %}<div class="caja ok"><p style="margin-top:0">Ya lo resolviste el {{ hecho.fecha }} y eso sigue registrado. Ahora lo estás haciendo de nuevo, con una flag distinta.</p><form method="post" action="/desafio/{{ id }}/cancelar"><input type="hidden" name="csrf" value="{{ token() }}"><button class="b2">Dejarlo como estaba y ver la explicación</button></form></div>{% endif %}
 <div class="caja"><p style="margin-top:0">{{ l.escenario }}</p><h2>Objetivo</h2><p>{{ l.objetivo }}</p><a class="btn" href="{{ l.url }}" target="_blank" rel="noopener">Abrir el laboratorio</a></div>
-{% if hecho %}<div class="caja ok"><h2>Resuelto</h2><p>{{ hecho.nombre }} · {{ hecho.fecha }}</p><p class="suave">{{ hecho.como }}</p></div>
-<div class="caja"><h2>Qué falla era</h2><p><span class="tag">{{ l.vuln }}</span> {{ l.owasp }}</p><p>{{ l.porque }}</p><h3>El código con la falla</h3><pre class="no">{{ l.mal }}</pre><h3>El código corregido</h3><pre>{{ l.bien }}</pre><h3>Cómo se corrige</h3><p>{{ l.corregir }}</p></div>
-{% else %}<div class="caja"><h2>Pistas</h2><p class="suave">Abrilas de a una, y solo si te trabaste.</p>{% for p in l.pistas %}<details><summary>Pista {{ loop.index }}</summary><p>{{ p }}</p></details>{% endfor %}</div>
-<div class="caja{{ ' mal' if error }}"><h2>Registrar que lo lograste</h2><form method="post"><input type="hidden" name="csrf" value="{{ token() }}"><p>Alumno: <b>{{ session.nombre }}</b></p><label for="f">Flag</label><input id="f" name="flag" placeholder="NELUX{...}" value="{{ puesta }}" required autocomplete="off"><label for="c">¿Cómo lo hiciste?</label><textarea id="c" name="como" rows="3" maxlength="600" required>{{ como }}</textarea>{% if error %}<p class="err">{{ error }}</p>{% endif %}<button>Registrar</button></form></div>{% endif %}{% endblock %}
+<div class="caja"><h2>Pistas</h2><p class="suave">Abrilas de a una, y solo si te trabaste.</p>{% for p in l.pistas %}<details><summary>Pista {{ loop.index }}</summary><p>{{ p }}</p></details>{% endfor %}</div>
+<div class="caja{{ ' mal' if error }}"><h2>Registrar que lo lograste</h2><form method="post"><input type="hidden" name="csrf" value="{{ token() }}"><p>Alumno: <b>{{ session.nombre }}</b></p><label for="f">Flag</label><input id="f" name="flag" placeholder="NELUX{...}" value="{{ puesta }}" required autocomplete="off"><label for="c">¿Cómo lo hiciste?</label><textarea id="c" name="como" rows="3" maxlength="600" required>{{ como }}</textarea>{% if error %}<p class="err">{{ error }}</p>{% endif %}<button>Registrar</button></form></div>
+{% endif %}{% endblock %}

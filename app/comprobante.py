@@ -16,6 +16,6 @@ def armar(nombre, codigo, hechos, ahora):
         l, h = LABS[k], hechos[k]
         if p.get_y() > 250: p.add_page()
         p.set_x(15); p.set_font("V", "", 17); p.set_text_color(12, 110, 55); p.multi_cell(180, 7, f"Clase {l['clase']} · {l['nombre']}", new_x="LMARGIN", new_y="NEXT")
-        p.set_x(15); p.set_font("V", "", 13); p.set_text_color(90, 100, 94); p.cell(0, 6, f"{l['vuln']} · {l['owasp']} · {h['fecha']}", new_x="LMARGIN", new_y="NEXT")
+        p.set_x(15); p.set_font("V", "", 13); p.set_text_color(90, 100, 94); p.cell(0, 6, f"{l['vuln']} · {l['owasp']} · {h['fecha']}" + (f" · resuelto {h['veces']} veces" if h['veces'] > 1 else ""), new_x="LMARGIN", new_y="NEXT")
         p.set_x(15); p.set_font("V", "", 14); p.set_text_color(20, 30, 24); p.multi_cell(180, 6, ok(h["como"]), new_x="LMARGIN", new_y="NEXT"); p.ln(4)
     return bytes(p.output())

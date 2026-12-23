@@ -30,6 +30,11 @@ def db():
         g.db = sqlite3.connect(os.path.join(DATOS, "progreso.db"))
         g.db.row_factory = sqlite3.Row
         g.db.execute("CREATE TABLE IF NOT EXISTS logros(alumno TEXT, lab TEXT, nombre TEXT, como TEXT, fecha TEXT, PRIMARY KEY(alumno, lab))")
+        # veces: cuántas veces lo resolvió. rehaciendo: 1 si apretó "Volver a hacerlo" y todavía no lo terminó.
+        hay = {c["name"] for c in g.db.execute("PRAGMA table_info(logros)")}
+        for col, inicial in (("veces", 1), ("rehaciendo", 0)):
+            if col not in hay:
+                g.db.execute(f"ALTER TABLE logros ADD COLUMN {col} INTEGER NOT NULL DEFAULT {inicial}")
     return g.db
 
 
@@ -48,9 +53,17 @@ def alumno_id():
     return normal(session["nombre"]) + "|" + normal(session.get("codigo", "")).replace(" ", "")
 
 
+def firma(lab):
+    """Cambia con el alumno y con cada intento: al volver a hacerlo, la flag anterior no sirve."""
+    if "logros" not in g:
+        g.logros = logros()
+    h = g.logros.get(lab)
+    intento = h["veces"] if h and h["rehaciendo"] else (h["veces"] - 1 if h else 0)
+    return hmac.new(CLAVE.encode(), f"{alumno_id()}|{lab}{f'|{intento}' if intento else ''}".encode(), hashlib.sha256).hexdigest()
+
+
 def flag(lab):
-    """Cada alumno tiene una flag distinta en cada laboratorio."""
-    return "NELUX{%s}" % hmac.new(CLAVE.encode(), f"{alumno_id()}|{lab}".encode(), hashlib.sha256).hexdigest()[:16]
+    return "NELUX{%s}" % firma(lab)[:16]
 
 
 def token():
@@ -78,6 +91,14 @@ def filtro():
         abort(404)
 
 
+@app.after_request
+def sin_copias(r):
+    # Sin esto, el botón Atrás del navegador muestra el progreso viejo.
+    if request.endpoint != "static":
+        r.headers["Cache-Control"] = "no-store"
+    return r
+
+
 @app.errorhandler(403)
 @app.errorhandler(404)
 def error(e):
@@ -90,13 +111,19 @@ def chequear():
 
 
 # ------------------------------------------------------------------ portal
+def previos():
+    """Alumnos que ya resolvieron algo en esta máquina, para seguir con un clic."""
+    return [dict(nombre=n, codigo=a.split("|")[1], total=t) for a, n, t in db().execute("SELECT alumno, MIN(nombre), COUNT(*) FROM logros GROUP BY alumno ORDER BY MAX(rowid) DESC LIMIT 6")]
+
+
 @app.get("/")
 def inicio():
     if not session.get("nombre"):
-        return render_template("entrar.html")
+        return render_template("entrar.html", previos=previos())
     por_clase = {c: [(k, l) for k, l in LABS.items() if l["clase"] == c] if c in ABIERTOS else [] for c in CLASES}
     total = sum(len(v) for v in por_clase.values())
-    return render_template("inicio.html", clases=por_clase, hechos=logros(), total=total)
+    hechos = {k: h for k, h in logros().items() if any(k == x for ls in por_clase.values() for x, _ in ls)}
+    return render_template("inicio.html", clases=por_clase, hechos=hechos, total=total)
 
 
 @app.post("/entrar")
@@ -104,7 +131,7 @@ def entrar():
     chequear()
     nombre = " ".join(request.form.get("nombre", "").split())[:60]
     if len(nombre) < 3 or not normal(nombre):
-        return render_template("entrar.html", error="Escribí tu nombre y apellido."), 400
+        return render_template("entrar.html", previos=previos(), error="Escribí tu nombre y apellido."), 400
     session["nombre"], session["codigo"] = nombre, request.form.get("codigo", "").strip()[:20]
     return redirect(url_for("inicio"))
 
@@ -122,21 +149,58 @@ def ayuda():
     return render_template("ayuda.html", por_nombre=nombre == "neluxlabs.test", puerto=puerto or "8000")
 
 
+def siguiente(lab, hechos):
+    """El próximo laboratorio abierto sin resolver, empezando por el que viene después."""
+    abiertos = [k for k, l in LABS.items() if l["clase"] in ABIERTOS]
+    i = abiertos.index(lab)
+    return next((k for k in abiertos[i + 1:] + abiertos[:i] if k not in hechos), None)
+
+
 @app.route("/desafio/<lab>", methods=["GET", "POST"])
 def desafio(lab):
-    error, puesta, como = None, "", ""
-    if request.method == "POST":
+    error, puesta, como, hechos = None, "", "", logros()
+    hecho = hechos.get(lab)
+    if request.method == "POST" and (not hecho or hecho["rehaciendo"]):
         chequear()
         puesta, como = request.form.get("flag", "").strip(), " ".join(request.form.get("como", "").split())[:600]
         if not hmac.compare_digest(puesta.encode(), flag(lab).encode()):
             error = "Esa flag no es la de este laboratorio. Fijate que esté completa, con NELUX{ } incluido."
+            if hecho:
+                error += " Si es la de la vez anterior, ya no sirve: conseguí la nueva."
         elif len(como) < 15:
             error = "La flag es correcta. Contá en una o dos frases cómo la conseguiste."
         else:
-            db().execute("INSERT OR REPLACE INTO logros VALUES(?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M")))
+            if hecho:  # se conserva la fecha y el relato de la primera vez
+                db().execute("UPDATE logros SET veces=veces+1, rehaciendo=0 WHERE alumno=? AND lab=?", (alumno_id(), lab))
+            else:
+                db().execute("INSERT INTO logros(alumno,lab,nombre,como,fecha) VALUES(?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M")))
             db().commit()
+            session["festejo"] = lab
             return redirect(url_for("desafio", lab=lab))
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=logros().get(lab), error=error, puesta=puesta, como=como)
+    resuelto = bool(hecho and not hecho["rehaciendo"])
+    festejo = resuelto and session.get("festejo") == lab
+    if festejo:
+        session.pop("festejo")
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos), error=error, puesta=puesta, como=como)
+
+
+@app.post("/desafio/<lab>/<accion>")
+def rehacer(lab, accion):
+    if accion not in ("rehacer", "cancelar"):
+        abort(404)
+    chequear()
+    db().execute("UPDATE logros SET rehaciendo=? WHERE alumno=? AND lab=?", (int(accion == "rehacer"), alumno_id(), lab))
+    db().commit()
+    r = redirect(url_for("desafio", lab=lab))
+    r.delete_cookie("fichar", path="/lab/15-2/")
+    return r
+
+
+@app.get("/lab/<lab>/reiniciar")
+def reiniciar(lab):
+    r = redirect(LABS[lab]["url"])
+    r.delete_cookie("fichar", path="/lab/15-2/")
+    return r
 
 
 @app.get("/comprobante.pdf")
@@ -256,7 +320,7 @@ def consultar(sql, con_usuarios=False):
 
 
 def clave_dueno():
-    return "PyC-" + hmac.new(CLAVE.encode(), (alumno_id() + "|dueno").encode(), hashlib.sha256).hexdigest()[:10]
+    return "PyC-" + firma("19-2")[-10:]
 
 
 @app.get("/lab/19-1/")
