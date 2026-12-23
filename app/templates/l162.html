@@ -1,0 +1,9 @@
+{% extends "lab.html" %}{% block head %}<script>window.LAB="16-2"</script><script src="/static/alerta.js"></script>{% endblock %}{% block t %}Club del Libro{% endblock %}{% block col %}#3d6b35{% endblock %}{% block c %}<div class="card"><h2 id="saludo"></h2><p>Nos juntamos todos los jueves a las 19.</p><p>Compartí tu saludo: <a href="#Ana">para Ana</a> · <a href="#Bruno">para Bruno</a></p></div>
+<script>
+function saludar() {
+  var nombre = decodeURIComponent(location.hash.slice(1)) || "lector";
+  document.getElementById("saludo").innerHTML = "Hola, " + nombre;
+}
+saludar();
+window.addEventListener("hashchange", saludar);
+</script>{% endblock %}

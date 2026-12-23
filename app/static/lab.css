@@ -1,0 +1,5 @@
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,"Segoe UI",sans-serif;color:#1c2430;background:#f3f5f8}
+.nl{background:#04140b;color:#d9f7e4;padding:8px 18px;display:flex;gap:18px;font:15px monospace;flex-wrap:wrap}.nl a{color:#7dffae}.nl b{margin-right:auto;color:#39ff7e}
+header{color:#fff;padding:20px 24px;font-size:24px;font-weight:700}main{max-width:860px;margin:26px auto;padding:0 20px}.card{background:#fff;border:1px solid #d8dee8;border-radius:8px;padding:20px;margin-bottom:18px}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px;border-bottom:1px solid #e3e8ef;overflow-wrap:anywhere}input{font:inherit;padding:9px 12px;border:1px solid #9aa7b8;border-radius:6px;max-width:100%}button{font:inherit;padding:9px 16px;border:0;border-radius:6px;background:#24344d;color:#fff;cursor:pointer}
+.nota{background:#fff6d6;border:1px solid #e8cf7a;padding:12px;border-radius:6px;overflow-wrap:anywhere}.er{background:#ffe9e9;border:1px solid #e7a1a1;padding:12px;border-radius:6px;font-family:monospace;overflow-wrap:anywhere}nav a{margin-right:14px}

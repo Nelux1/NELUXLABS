@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block c %}<h1>Bienvenido a NELUXLABS</h1><div class="caja"><p>Laboratorios para practicar lo que vemos en clase. Todo corre en tu máquina: acá podés romper sin miedo.</p>
+<form method="post" action="/entrar"><input type="hidden" name="csrf" value="{{ token() }}"><label for="n">Nombre y apellido</label><input id="n" name="nombre" maxlength="60" required autofocus autocomplete="off"><label for="c">Código de alumno <span class="suave">(si te dieron uno)</span></label><input id="c" name="codigo" maxlength="20" autocomplete="off">
+{% if error %}<p class="err">{{ error }}</p>{% endif %}<button>Entrar</button></form><p class="suave">Usá siempre el mismo nombre y código: tus flags dependen de esos datos.</p></div>{% endblock %}

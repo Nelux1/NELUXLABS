@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.venv/
+.datos/
+*.db
+# Las soluciones no se suben
+*SOLUCIONES*

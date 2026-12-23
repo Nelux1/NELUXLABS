@@ -1,0 +1,16 @@
+@font-face{font-family:PS;src:url(PS2P.ttf)}@font-face{font-family:VT;src:url(VT323-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#020a06 url(fondo.jpg) center/cover fixed;color:#d9f7e4;font:24px/1.25 VT,monospace;font-variant-ligatures:none}
+a{color:#7dffae}main{max-width:1040px;margin:0 auto;padding:28px 20px 70px}
+.top{background:#04140b;border-bottom:3px solid #1d7a43;padding:12px 20px;display:flex;gap:10px 22px;align-items:center;flex-wrap:wrap}.logo{font:18px PS;color:#39ff7e;text-decoration:none;margin-right:auto}
+h1{font:26px/1.4 PS;color:#58ff96;margin:.3em 0 .5em}h2{font:16px/1.5 PS;color:#fff;margin:0 0 .5em}h3{font:15px/1.5 PS;color:#fff;margin:.2em 0}
+.caja{background:#04140bf2;border:3px solid #1d7a43;padding:18px 20px;margin:0 0 18px}.kick{color:#ffc53d}.suave{color:#93bfa3}
+.barra{height:20px;border:3px solid #1d7a43;background:#04140b}.barra i{display:block;height:100%;background:#39ff7e}
+.clase{display:grid;grid-template-columns:150px 1fr;gap:18px}.clase>b{font:14px/1.6 PS;color:#39ff7e}.cerrada{opacity:.6}.labs{display:grid;gap:12px}
+.fila{display:flex;align-items:center;gap:14px;flex-wrap:wrap;text-decoration:none;color:inherit;border:2px solid #1d7a43;padding:10px 14px;background:#061d10}.fila:hover,.fila:focus{border-color:#39ff7e}.fila span:first-child{flex:1 1 240px}
+.tag{background:#39ff7e;color:#04140b;padding:1px 10px}.tag.n{background:#8fb7ff}.tag.p{background:#264d36;color:#d9f7e4}
+label{display:block;margin:12px 0 4px}input,textarea{width:100%;font:24px VT,monospace;background:#020a06;color:#fff;border:2px solid #39ff7e;padding:8px 10px}
+.btn,button{display:inline-block;font:14px/1.4 PS;background:#39ff7e;color:#04140b;border:0;padding:13px 16px;cursor:pointer;text-decoration:none;margin-top:12px}.btn:hover,button:hover{background:#a5ffc6}
+.btn.s,button.s{background:none;color:#7dffae;border:2px solid #1d7a43;padding:7px 10px;font:20px VT;margin:0}:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+details{border-top:2px solid #1d7a43;padding:10px 0}summary{cursor:pointer;color:#ffc53d}.mal{border-color:#ff6b6b}.err{color:#ff9d9d}.ok{border-color:#ffc53d}
+pre{background:#000;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 16px;border-left:6px solid #39ff7e}pre.no{border-color:#ff6b6b}
+@media(max-width:640px){.clase{grid-template-columns:1fr;gap:6px}h1{font-size:20px}}

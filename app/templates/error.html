@@ -1,0 +1,1 @@
+{% extends "base.html" %}{% block c %}<h1>Error {{ codigo }}</h1><div class="caja"><p>{% if codigo == 404 %}Esa página no existe, o es de una clase que todavía no vimos.{% else %}Ese pedido no se aceptó. Volvé al inicio y probá de nuevo.{% endif %}</p><a class="btn" href="/">Volver al inicio</a></div>{% endblock %}
