@@ -4,7 +4,7 @@
 <div class="kick">CLASE {{ l.clase }} · {{ l.nivel }}</div><h1>{{ l.nombre }}</h1>
 {% if resuelto %}
 <div class="caja ok"><h2>✔ Resuelto</h2><p>{{ hecho.nombre }} · {{ hecho.fecha }}{% if hecho.veces > 1 %} · lo hiciste {{ hecho.veces }} veces{% endif %}</p><p class="suave">{{ hecho.como }}</p>
-{% if not sig %}<p>Completaste todos los laboratorios abiertos.</p>{% endif %}<div class="acciones">{% if sig %}<a class="btn" href="/desafio/{{ sig }}">Siguiente laboratorio</a>{% endif %}<a class="btn b2" href="/">Volver a los laboratorios</a><form method="post" action="/desafio/{{ id }}/rehacer"><input type="hidden" name="csrf" value="{{ token() }}"><button class="b2">Volver a hacerlo</button></form></div></div>
+{% if fin %}<p>Completaste todos los laboratorios abiertos.</p>{% elif not sig %}<p class="suave">Ponele la criticidad para desbloquear el siguiente laboratorio.</p>{% endif %}<div class="acciones">{% if sig %}<a class="btn" href="/desafio/{{ sig }}">Siguiente laboratorio</a>{% endif %}<a class="btn b2" href="/">Volver a los laboratorios</a><form method="post" action="/desafio/{{ id }}/rehacer"><input type="hidden" name="csrf" value="{{ token() }}"><button class="b2">Volver a hacerlo</button></form></div></div>
 {% include "criticidad.html" %}
 <div class="caja"><p style="margin-top:0"><span class="tag">{{ l.vuln }}</span> {% set u = enlace_owasp(l.owasp) %}{% if u %}<a href="{{ u }}" target="_blank" rel="noopener noreferrer">{{ l.owasp }}</a>{% else %}{{ l.owasp }}{% endif %}</p><p class="frase">{{ l.frase }}</p>
 <h2>Qué hiciste</h2><ol>{% for p in l.pasos %}<li>{{ p }}</li>{% endfor %}</ol>

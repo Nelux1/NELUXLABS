@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block t %}Bloqueado · NELUXLABS{% endblock %}{% block c %}
+<p class="miga"><a href="/">← Volver a los laboratorios</a></p>
+<div class="kick">CLASE {{ l.clase }}</div><h1>🔒 Laboratorio bloqueado</h1>
+<div class="caja"><p style="margin-top:0">Los laboratorios se abren de a uno, en orden. Este se desbloquea cuando completes <b>{{ lf.nombre }}</b> (clase {{ lf.clase }}).</p>
+<p>{% if sin_flag %}Te falta cargar su flag y ponerle la criticidad.{% else %}Ya cargaste la flag: solo te falta ponerle la criticidad.{% endif %}</p>
+<div class="acciones"><a class="btn" href="/desafio/{{ falta }}{{ '' if sin_flag else '#criticidad' }}">Ir a {{ lf.nombre }}</a><a class="btn b2" href="/">Volver a los laboratorios</a></div></div>
+{% endblock %}

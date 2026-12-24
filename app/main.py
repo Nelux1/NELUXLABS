@@ -9,6 +9,7 @@ from . import cvss
 from .owasp import ENLACES, TOP10
 
 DATOS = os.environ.get("DATOS", "/datos")
+EN_ORDEN = os.environ.get("EN_ORDEN", "si").lower() not in ("no", "0", "false")
 ABIERTOS = {int(x) for x in re.findall(r"\d+", os.environ.get("LABS_ABIERTOS") or ",".join(map(str, CLASES)))}
 ESTADO = {}  # lo que cambia dentro de cada laboratorio, por alumno; no se guarda en disco
 AR = timezone(timedelta(hours=-3))
@@ -96,6 +97,12 @@ def filtro():
     m = re.match(r"^/(?:lab|desafio)/([\d]+-\d+)", request.path)
     if m and (m[1] not in LABS or LABS[m[1]]["clase"] not in ABIERTOS):
         abort(404)
+    # Los laboratorios se abren de a uno: el siguiente aparece al completar el anterior
+    if m and EN_ORDEN and session.get("nombre"):
+        hechos = logros()
+        if m[1] not in disponibles(hechos):
+            falta = pendiente(hechos)
+            return render_template("bloqueado.html", l=LABS[m[1]], falta=falta, lf=LABS[falta], sin_flag=falta not in hechos), 403
 
 
 @app.after_request
@@ -130,7 +137,7 @@ def inicio():
     por_clase = {c: [(k, l) for k, l in LABS.items() if l["clase"] == c] if c in ABIERTOS else [] for c in CLASES}
     total = sum(len(v) for v in por_clase.values())
     hechos = {k: h for k, h in logros().items() if any(k == x for ls in por_clase.values() for x, _ in ls)}
-    return render_template("inicio.html", clases=por_clase, hechos=hechos, total=total)
+    return render_template("inicio.html", clases=por_clase, hechos=hechos, total=total, abiertos=disponibles(hechos), ahora=pendiente(hechos))
 
 
 @app.post("/entrar")
@@ -154,6 +161,29 @@ def salir():
 def ayuda():
     nombre, _, puerto = request.host.partition(":")
     return render_template("ayuda.html", por_nombre=nombre == "neluxlabs.test", puerto=puerto or "8000")
+
+
+def en_orden():
+    return [k for k, l in LABS.items() if l["clase"] in ABIERTOS]
+
+
+def completo(k, hechos):
+    """Completo: con la flag cargada y la criticidad puesta. Volver a hacerlo no lo vuelve a cerrar."""
+    return k in hechos and bool(hechos[k]["criticidad"])
+
+
+def pendiente(hechos):
+    """El primer laboratorio sin completar: es el que toca ahora."""
+    return next((k for k in en_orden() if not completo(k, hechos)), None)
+
+
+def disponibles(hechos):
+    """Todos hasta el que toca ahora, más los que ya se resolvieron (por si el orden cambió)."""
+    orden, p = en_orden(), pendiente(hechos)
+    if not EN_ORDEN:
+        return set(orden)
+    hasta = orden[:orden.index(p) + 1] if p else orden
+    return set(hasta) | set(hechos)
 
 
 def siguiente(lab, hechos):
@@ -197,7 +227,7 @@ def desafio(lab):
     festejo = resuelto and session.get("festejo") == lab
     if festejo:
         session.pop("festejo")
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos), error=error, puesta=puesta, como=como, **evaluacion(hecho))
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, **evaluacion(hecho))
 
 
 def evaluacion(hecho, form=None):
@@ -218,7 +248,7 @@ def criticidad(lab):
         abort(404)
     e, f = evaluacion(hecho, request.form), request.form
     if e["puntos"] is None or f.get("probabilidad") not in cvss.PROBABILIDADES or f.get("criticidad") not in cvss.CRITICIDADES:
-        return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=True, festejo=False, sig=siguiente(lab, hechos), falta="Falta completar algo: elegí una opción en cada fila, la probabilidad y la criticidad.", **e), 400
+        return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=True, festejo=False, sig=None, fin=False, falta="Falta completar algo: elegí una opción en cada fila, la probabilidad y la criticidad.", **e), 400
     db().execute("UPDATE logros SET vector=?, probabilidad=?, criticidad=? WHERE alumno=? AND lab=?", (cvss.vector(e["v"]), f["probabilidad"], f["criticidad"], alumno_id(), lab))
     db().commit()
     return redirect(url_for("desafio", lab=lab) + "#criticidad")

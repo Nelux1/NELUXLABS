@@ -21,6 +21,8 @@ services:
       # Clases abiertas. El resto figura como "Todavía no la vimos".
       LABS_ABIERTOS: "6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,25"
       TALLER: "http://taller:9009/"
+      # "si": los laboratorios se abren de a uno, al completar el anterior (flag y criticidad). "no": todos abiertos.
+      EN_ORDEN: "si"
     volumes:
       - datos:/datos
     networks: [web, interna]

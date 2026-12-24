@@ -95,6 +95,16 @@ LABS_ABIERTOS: "6,7,11"
 
 Después de cambiarlo, ejecutá `sudo docker compose up -d`.
 
+## Los laboratorios se abren de a uno
+
+Al empezar solo está abierto el primero. El siguiente se desbloquea cuando completás el anterior: cargar la flag, contar cómo la conseguiste y ponerle la criticidad. Volver a hacer un laboratorio no cierra los que ya abriste.
+
+Para abrir todos de entrada, en `docker-compose.yml` cambiá:
+
+```yaml
+EN_ORDEN: "no"
+```
+
 ## Sin Docker
 
 Con Python 3.11 o superior, en Linux o Mac. Los laboratorios 17-2, 21-1, 21-3 y 23-1 no funcionan así, porque ejecutan comandos de verdad y necesitan el contenedor aislado. El 8-1 tampoco: el FTP corre en su propio contenedor.
