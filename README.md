@@ -18,15 +18,41 @@ Cuando termine, abrí **http://neluxlabs.test:8000**
 
 El script instala Docker si te falta, lo prende, agrega el nombre `neluxlabs.test` a tu máquina para poder usar Burp o ZAP, y levanta los laboratorios. Te pide tu contraseña. La primera vez tarda, porque descarga lo que necesita.
 
-Docker se apaga al reiniciar la PC. Para volver a prender todo, ejecutá `./instalar.sh` de nuevo: tu progreso no se pierde.
+### Prender y apagar
 
-| Para | Comando |
+Al apagar o reiniciar la PC, NELUXLABS queda apagado. Para volver a prenderlo, entrá a la carpeta y ejecutá el script de nuevo:
+
+```bash
+cd NELUXLABS
+./instalar.sh
+```
+
+Prendido usa unos 150 a 200 MB de RAM. Si no lo vas a usar, apagalo, también desde la carpeta:
+
+```bash
+cd NELUXLABS
+sudo docker compose down
+sudo systemctl stop docker
+```
+
+El último comando apaga Docker y libera toda la memoria. `./instalar.sh` lo vuelve a prender.
+
+| Para | Comando (siempre dentro de la carpeta `NELUXLABS`) |
 |---|---|
 | Apagarlo | `sudo docker compose down` |
+| Apagar también Docker | `sudo systemctl stop docker` |
 | Volver a prenderlo | `./instalar.sh` |
 | Ver errores | `sudo docker compose logs` |
 | Actualizarlo | `git pull && ./instalar.sh` |
 | Borrar el progreso y empezar de cero | `sudo docker compose down -v` |
+
+Si un comando de Docker dice `no configuration file provided`, no estás en la carpeta: hacé `cd NELUXLABS` primero.
+
+### Qué se guarda al apagar
+
+No se pierde nada: tus laboratorios resueltos, las criticidades, las pistas y el puntaje quedan guardados en tu máquina, aunque apagues NELUXLABS, reinicies la PC o lo actualices. Solo se borran con `sudo docker compose down -v`.
+
+Lo que sí tenés que hacer al volver es **entrar con el mismo nombre y apellido, y el mismo código de alumno si tenías uno**. Tu progreso y tus flags están atados a esos datos. No importan las mayúsculas, los acentos ni los espacios de más, pero si escribís otro nombre, o te olvidás el código, empezás de cero como si fueras otra persona. Si ya resolviste algún laboratorio, en la pantalla de entrada aparece **Seguir donde quedaste**, con el botón **Continuar como** y tu nombre: usalo y no tenés que escribir nada.
 
 ## Cómo se usa
 
@@ -38,10 +64,11 @@ Docker se apaga al reiniciar la PC. Para volver a prender todo, ejecutá `./inst
 6. Desde el inicio podés descargar un comprobante en PDF, con tu explicación y tu criticidad de cada laboratorio.
 7. Al terminar los laboratorios de las 24 clases, con la criticidad de cada uno, se habilita el **informe final**: un informe de pentest completo en PDF, con resumen ejecutivo, gráficos, evidencia, cálculo CVSS y recomendaciones. Compara tu evaluación con la de referencia. La clase 25 es extra: si la hacés, se suma.
 
-Para que la portada del informe use tu propio logo, guardalo como `app/static/logo.png` antes de instalar.
-7. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
+8. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
 
-Tu progreso se guarda en tu máquina y no se pierde al apagar NELUXLABS, al reiniciar la PC ni al actualizarlo. Solo se borra con `sudo docker compose down -v`.
+Tu progreso se guarda en tu máquina y no se pierde al apagar NELUXLABS, al reiniciar la PC ni al actualizarlo. Al volver, entrá con el mismo nombre y código (ver [Qué se guarda al apagar](#qué-se-guarda-al-apagar)).
+
+Para que la portada del informe use tu propio logo, guardalo como `app/static/logo.png` antes de instalar.
 
 Si te trabás, cada laboratorio tiene tres pistas. En **Top 10** ves qué categorías de OWASP ya practicaste, con el enlace a cada página oficial.
 
