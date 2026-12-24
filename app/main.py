@@ -349,7 +349,8 @@ def informe():
 def pdf(datos, nombre):
     r = make_response(datos)
     r.headers["Content-Type"] = "application/pdf"
-    r.headers["Content-Disposition"] = 'attachment; filename="%s-%s.pdf"' % (nombre, re.sub(r"[^a-z0-9]+", "-", normal(session["nombre"])).strip("-"))
+    # ?ver=1: se abre en el visor del navegador en lugar de descargarse
+    r.headers["Content-Disposition"] = '%s; filename="%s-%s.pdf"' % ("inline" if request.args.get("ver") else "attachment", nombre, re.sub(r"[^a-z0-9]+", "-", normal(session["nombre"])).strip("-"))
     return r
 
 
