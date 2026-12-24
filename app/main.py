@@ -5,9 +5,12 @@ from html.parser import HTMLParser
 from flask import Flask, abort, g, make_response, redirect, render_template, request, session, url_for
 from markupsafe import Markup
 from .labs import CLASES, LABS
+from . import cvss
+from .owasp import ENLACES, TOP10
 
 DATOS = os.environ.get("DATOS", "/datos")
-ABIERTOS = {int(x) for x in re.findall(r"\d+", os.environ.get("LABS_ABIERTOS", "15,16,19"))}
+ABIERTOS = {int(x) for x in re.findall(r"\d+", os.environ.get("LABS_ABIERTOS") or ",".join(map(str, CLASES)))}
+ESTADO = {}  # lo que cambia dentro de cada laboratorio, por alumno; no se guarda en disco
 AR = timezone(timedelta(hours=-3))
 
 
@@ -32,9 +35,9 @@ def db():
         g.db.execute("CREATE TABLE IF NOT EXISTS logros(alumno TEXT, lab TEXT, nombre TEXT, como TEXT, fecha TEXT, PRIMARY KEY(alumno, lab))")
         # veces: cuántas veces lo resolvió. rehaciendo: 1 si apretó "Volver a hacerlo" y todavía no lo terminó.
         hay = {c["name"] for c in g.db.execute("PRAGMA table_info(logros)")}
-        for col, inicial in (("veces", 1), ("rehaciendo", 0)):
+        for col, tipo in (("veces", "INTEGER NOT NULL DEFAULT 1"), ("rehaciendo", "INTEGER NOT NULL DEFAULT 0"), ("vector", "TEXT NOT NULL DEFAULT ''"), ("probabilidad", "TEXT NOT NULL DEFAULT ''"), ("criticidad", "TEXT NOT NULL DEFAULT ''")):
             if col not in hay:
-                g.db.execute(f"ALTER TABLE logros ADD COLUMN {col} INTEGER NOT NULL DEFAULT {inicial}")
+                g.db.execute(f"ALTER TABLE logros ADD COLUMN {col} {tipo}")
     return g.db
 
 
@@ -74,7 +77,7 @@ def logros():
     return {r["lab"]: r for r in db().execute("SELECT * FROM logros WHERE alumno=?", (alumno_id(),))}
 
 
-app.jinja_env.globals.update(LABS=LABS, token=token)
+app.jinja_env.globals.update(LABS=LABS, token=token, enlace_owasp=lambda t: ENLACES.get(t.split()[0]))
 
 
 @app.before_request
@@ -84,7 +87,9 @@ def filtro():
         abort(403)
     if request.endpoint in ("static", "inicio", "entrar", "ayuda"):
         return
-    if not session.get("nombre"):
+    # Los de recon se recorren con herramientas como dirsearch o katana, que no llevan la sesión
+    libre = {"l61": 6, "l62": 6, "l72": 7}.get(request.endpoint)
+    if not session.get("nombre") and libre not in ABIERTOS:
         return redirect(url_for("inicio"))
     m = re.match(r"^/(?:lab|desafio)/([\d]+-\d+)", request.path)
     if m and (m[1] not in LABS or LABS[m[1]]["clase"] not in ABIERTOS):
@@ -156,6 +161,15 @@ def siguiente(lab, hechos):
     return next((k for k in abiertos[i + 1:] + abiertos[:i] if k not in hechos), None)
 
 
+@app.get("/top10")
+def top10():
+    hechos, filas = logros(), []
+    for codigo, ingles, nombre, url in TOP10:
+        suyos = [(k, l) for k, l in LABS.items() if l["owasp"].startswith(codigo) and l["clase"] in ABIERTOS]
+        filas.append(dict(codigo=codigo, ingles=ingles, nombre=nombre, url=url, hechos=[x for x in suyos if x[0] in hechos], faltan=sum(k not in hechos for k, _ in suyos)))
+    return render_template("top10.html", filas=filas)
+
+
 @app.route("/desafio/<lab>", methods=["GET", "POST"])
 def desafio(lab):
     error, puesta, como, hechos = None, "", "", logros()
@@ -181,7 +195,39 @@ def desafio(lab):
     festejo = resuelto and session.get("festejo") == lab
     if festejo:
         session.pop("festejo")
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos), error=error, puesta=puesta, como=como)
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos), error=error, puesta=puesta, como=como, **evaluacion(hecho))
+
+
+def evaluacion(hecho, form=None):
+    """Lo que necesita la calculadora para mostrarse."""
+    v = {k: form.get(k, "") for k in cvss.METRICAS} if form else cvss.leer(hecho["vector"]) if hecho else {}
+    completo = all(v.get(k) in [o[0] for o in m[2]] for k, m in cvss.METRICAS.items())
+    p = cvss.puntaje(v) if completo else None
+    return dict(M=cvss.METRICAS, escala=cvss.ESCALA, v=v, puntos=p, nivel=cvss.nivel(p) if completo else "", ingles=cvss.INGLES,
+                prob=form.get("probabilidad", "") if form else hecho["probabilidad"] if hecho else "", crit=form.get("criticidad", "") if form else hecho["criticidad"] if hecho else "")
+
+
+@app.post("/desafio/<lab>/criticidad")
+def criticidad(lab):
+    chequear()
+    hechos = logros()
+    hecho = hechos.get(lab)
+    if not hecho or hecho["rehaciendo"]:
+        abort(404)
+    e, f = evaluacion(hecho, request.form), request.form
+    if e["puntos"] is None or f.get("probabilidad") not in cvss.PROBABILIDADES or f.get("criticidad") not in cvss.CRITICIDADES:
+        return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=True, festejo=False, sig=siguiente(lab, hechos), falta="Falta completar algo: elegí una opción en cada fila, la probabilidad y la criticidad.", **e), 400
+    db().execute("UPDATE logros SET vector=?, probabilidad=?, criticidad=? WHERE alumno=? AND lab=?", (cvss.vector(e["v"]), f["probabilidad"], f["criticidad"], alumno_id(), lab))
+    db().commit()
+    return redirect(url_for("desafio", lab=lab) + "#criticidad")
+
+
+def limpiar(lab, r):
+    """Deja el laboratorio como al principio."""
+    ESTADO.pop((alumno_id(), lab), None)
+    for c in ("fichar", "pase", "prefs", "idioma", "vip", "club"):
+        r.delete_cookie(c, path=LABS[lab]["url"])
+    return r
 
 
 @app.post("/desafio/<lab>/<accion>")
@@ -191,15 +237,41 @@ def rehacer(lab, accion):
     chequear()
     db().execute("UPDATE logros SET rehaciendo=? WHERE alumno=? AND lab=?", (int(accion == "rehacer"), alumno_id(), lab))
     db().commit()
-    r = redirect(url_for("desafio", lab=lab))
-    r.delete_cookie("fichar", path="/lab/15-2/")
-    return r
+    return limpiar(lab, redirect(url_for("desafio", lab=lab)))
 
 
 @app.get("/lab/<lab>/reiniciar")
 def reiniciar(lab):
-    r = redirect(LABS[lab]["url"])
-    r.delete_cookie("fichar", path="/lab/15-2/")
+    return limpiar(lab, redirect(LABS[lab]["url"]))
+
+
+def para_informe():
+    """Qué falta para el informe final: los laboratorios de las 24 clases, resueltos y con su criticidad. La 25 es extra."""
+    hechos = logros()
+    piden = [k for k, l in LABS.items() if l["clase"] <= 24]
+    return dict(total=len(piden), sin_resolver=sum(k not in hechos for k in piden), sin_criticidad=[k for k in piden if k in hechos and not hechos[k]["criticidad"]])
+
+
+def informe_listo():
+    f = para_informe()
+    return not f["sin_resolver"] and not f["sin_criticidad"]
+
+
+app.jinja_env.globals.update(para_informe=para_informe, informe_listo=informe_listo)
+
+
+@app.get("/informe.pdf")
+def informe():
+    from .informe.armar import armar
+    if not informe_listo():
+        return redirect(url_for("inicio") + "#informe")
+    return pdf(armar(session["nombre"], session.get("codigo", ""), {k: h for k, h in logros().items() if h["criticidad"]}, datetime.now(AR)), "Informe-pentest-NELUXLABS")
+
+
+def pdf(datos, nombre):
+    r = make_response(datos)
+    r.headers["Content-Type"] = "application/pdf"
+    r.headers["Content-Disposition"] = 'attachment; filename="%s-%s.pdf"' % (nombre, re.sub(r"[^a-z0-9]+", "-", normal(session["nombre"])).strip("-"))
     return r
 
 
@@ -209,10 +281,7 @@ def comprobante():
     hechos = logros()
     if not hechos:
         return redirect(url_for("inicio"))
-    r = make_response(armar(session["nombre"], session.get("codigo", ""), hechos, datetime.now(AR)))
-    r.headers["Content-Type"] = "application/pdf"
-    r.headers["Content-Disposition"] = 'attachment; filename="NELUXLABS-%s.pdf"' % re.sub(r"[^a-z0-9]+", "-", normal(session["nombre"])).strip("-")
-    return r
+    return pdf(armar(session["nombre"], session.get("codigo", ""), hechos, datetime.now(AR)), "NELUXLABS")
 
 
 # ------------------------------------------------------------------ 15-1  IDOR
@@ -285,10 +354,11 @@ class Activo(HTMLParser):
 
 @app.post("/lab/<lab>/alerta")
 def alerta(lab):
-    if lab not in ("16-1", "16-2"):
+    if lab not in ("16-1", "16-2", "17-1"):
         abort(404)
     p = Activo()
-    p.feed(str((request.get_json(silent=True) or {}).get("entrada", ""))[:4000] + ">")
+    entrada = " ".join(t for _, t in laboratorios.mensajes()) if lab == "17-1" else str((request.get_json(silent=True) or {}).get("entrada", ""))[:4000]
+    p.feed(entrada + ">")
     return {"flag": flag(lab)} if p.ok else ({"error": "El alert() tiene que salir de lo que escribís en la página, no de la consola."}, 400)
 
 
@@ -342,3 +412,6 @@ def l192():
     sql = f"SELECT titulo, autor, precio FROM libros WHERE publicado = 1 AND titulo LIKE '%{q}%'"
     filas, err = consultar(sql, True)
     return render_template("l192.html", id="19-2", filas=filas, err=err, q=q, mal=mal, flag=flag("19-2") if dentro else None)
+
+
+from . import laboratorios  # noqa: E402  (al final: usa lo que se define arriba)

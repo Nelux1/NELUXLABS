@@ -1,23 +1,44 @@
 # NELUXLABS: aplicación vulnerable a propósito, para practicar en tu propia máquina.
 name: neluxlabs
+
+x-aislado: &aislado
+  image: neluxlabs:0.2
+  build: .
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 512m
+  pids_limit: 128
+
 services:
   neluxlabs:
-    build: .
-    image: neluxlabs:0.1
+    <<: *aislado
     ports:
       # No saques el 127.0.0.1: es lo que evita que otros equipos de tu red entren.
       - "127.0.0.1:8000:8000"
     environment:
-      # Clases que se ven abiertas. El resto figura como "todavía no la vimos".
-      LABS_ABIERTOS: "15,16,19"
+      # Clases abiertas. El resto figura como "Todavía no la vimos".
+      LABS_ABIERTOS: "6,7,11,13,14,15,16,17,18,19,20,21,22,23,25"
+      TALLER: "http://taller:9009/"
     volumes:
       - datos:/datos
-    read_only: true
-    tmpfs: ["/tmp"]
-    cap_drop: ["ALL"]
-    security_opt: ["no-new-privileges:true"]
-    mem_limit: 512m
-    pids_limit: 128
+    networks: [web, interna]
+    depends_on: [taller]
     restart: "no"
+
+  # Ejecuta los comandos de los laboratorios 17-2, 21-1, 21-3 y 23-1. No tiene internet, puertos ni datos del portal.
+  taller:
+    <<: *aislado
+    command: ["python3", "-m", "app.taller"]
+    networks: [interna]
+    init: true
+    restart: "no"
+
+networks:
+  web:
+  interna:
+    internal: true
+
 volumes:
   datos:

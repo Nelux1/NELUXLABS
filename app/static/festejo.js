@@ -3,7 +3,7 @@
   var f = document.getElementById('festejo'), c = f.querySelector('canvas'), b = document.getElementById('cerrar'), x = c.getContext('2d'), vivo = true, p = [];
   function cerrar() { vivo = false; f.remove(); document.removeEventListener('keydown', tecla); }
   function tecla(e) { if (e.key === 'Escape') cerrar(); }
-  b.addEventListener('click', cerrar); document.addEventListener('keydown', tecla);
+  b.addEventListener('click', function () { cerrar(); var d = document.getElementById(b.dataset.ir); if (d) d.scrollIntoView(); }); document.addEventListener('keydown', tecla);
   f.addEventListener('click', function (e) { if (e.target === f || e.target === c) cerrar(); }); b.focus();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   function medir() { c.width = innerWidth; c.height = innerHeight; } medir(); addEventListener('resize', medir);

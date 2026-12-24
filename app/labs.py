@@ -90,3 +90,7 @@ LABS = {
   noalcanza=["Bloquear la palabra UNION: hay formas de escribirla distinto y otras técnicas que no la usan.", "Guardar las claves con MD5 o SHA-256 solos: son rápidos y se prueban millones por segundo."],
   reconocer="Cuando encuentres una inyección en una página que muestra resultados, contá las columnas y fijate cuáles se ven en pantalla. En un pentest alcanza con demostrarlo con un dato mínimo: no hace falta descargar la tabla."),
 }
+
+from .labs_mas import MAS  # noqa: E402
+
+LABS = dict(sorted({**LABS, **MAS}.items(), key=lambda x: [int(n) for n in x[0].split("-")]))

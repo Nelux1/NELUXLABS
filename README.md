@@ -34,14 +34,18 @@ Docker se apaga al reiniciar la PC. Para volver a prender todo, ejecutá `./inst
 2. Elegí un laboratorio y leé el objetivo.
 3. Explotá la falla hasta conseguir una flag como `NELUX{0123456789abcdef}`.
 4. Cargá la flag y contá en una o dos frases cómo lo hiciste. Ahí se muestra qué falla era y cómo se corrige.
-5. Desde el inicio podés descargar un comprobante en PDF.
-6. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
+5. Calculá la criticidad con la calculadora CVSS 3.1, pensá la probabilidad y elegí el nivel que te parezca.
+6. Desde el inicio podés descargar un comprobante en PDF, con tu explicación y tu criticidad de cada laboratorio.
+7. Al terminar los laboratorios de las 24 clases, con la criticidad de cada uno, se habilita el **informe final**: un informe de pentest completo en PDF, con resumen ejecutivo, gráficos, evidencia, cálculo CVSS y recomendaciones. Compara tu evaluación con la de referencia. La clase 25 es extra: si la hacés, se suma.
+
+Para que la portada del informe use tu propio logo, guardalo como `app/static/logo.png` antes de instalar.
+7. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
 
 Tu progreso se guarda en tu máquina y no se pierde al apagar NELUXLABS, al reiniciar la PC ni al actualizarlo. Solo se borra con `sudo docker compose down -v`.
 
-Si te trabás, cada laboratorio tiene tres pistas.
+Si te trabás, cada laboratorio tiene tres pistas. En **Top 10** ves qué categorías de OWASP ya practicaste, con el enlace a cada página oficial.
 
-![Consigna de un laboratorio](docs/desafio.jpg)
+![Explicación que aparece al resolver un laboratorio](docs/desafio.jpg)
 
 ## Con Burp Suite o ZAP
 
@@ -83,23 +87,23 @@ echo "127.0.0.1 neluxlabs.test" | sudo tee -a /etc/hosts
 
 ## Clases abiertas
 
-Las clases que todavía no se vieron aparecen cerradas. Se abren en `docker-compose.yml`:
+Son 38 laboratorios de 15 clases. Se puede elegir cuáles se ven en `docker-compose.yml`; el resto aparece como "Todavía no la vimos":
 
 ```yaml
-LABS_ABIERTOS: "15,16,19"
+LABS_ABIERTOS: "6,7,11"
 ```
 
 Después de cambiarlo, ejecutá `sudo docker compose up -d`.
 
 ## Sin Docker
 
-Con Python 3.11 o superior, en Linux o Mac:
+Con Python 3.11 o superior, en Linux o Mac. Los laboratorios 17-2, 21-1, 21-3 y 23-1 no funcionan así, porque ejecutan comandos de verdad y necesitan el contenedor aislado.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 mkdir -p .datos
-DATOS=.datos .venv/bin/gunicorn --threads 8 --keep-alive 0 -b 127.0.0.1:8000 app.main:app
+DATOS=.datos .venv/bin/gunicorn --threads 64 --keep-alive 0 -b 127.0.0.1:8000 app.main:app
 ```
 
 ## Problemas comunes
@@ -112,13 +116,22 @@ DATOS=.datos .venv/bin/gunicorn --threads 8 --keep-alive 0 -b 127.0.0.1:8000 app
 
 ## Sumar un laboratorio
 
-1. Agregá su ficha en `app/labs.py`: clase, consigna, pistas y explicación.
-2. Creá sus rutas en `app/main.py` y su página en `app/templates/`.
+1. Agregá su ficha en `app/labs_mas.py`: clase, consigna, pistas, categoría de OWASP y explicación.
+2. Creá sus rutas en `app/laboratorios.py`.
 3. Usá `flag("clase-número")` para generar la flag del alumno.
+
+## Cómo está aislado
+
+- **Portal:** escucha solo en `127.0.0.1`. Corre sin privilegios y con el disco en modo lectura.
+- **Taller:** es otro contenedor, donde se ejecutan los comandos de los laboratorios de RCE. No tiene internet, ni puertos abiertos, ni acceso al progreso.
 
 ## Uso responsable
 
 Practicá estas técnicas solo acá o en sistemas donde tengas autorización por escrito.
+
+## Créditos
+
+La calculadora sigue la [especificación de CVSS 3.1](https://www.first.org/cvss/v3.1/specification-document). CVSS es propiedad de FIRST.Org, Inc.
 
 ## Licencia
 

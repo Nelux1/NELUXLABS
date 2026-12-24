@@ -9,4 +9,4 @@ USER nelux
 VOLUME /datos
 EXPOSE 8000
 # --keep-alive 0: con conexiones persistentes, Burp a veces responde "No response received from remote server".
-CMD ["gunicorn", "-w", "1", "--threads", "8", "--keep-alive", "0", "-b", "0.0.0.0:8000", "--worker-tmp", "/dev/shm", "--no-control-socket", "app.main:app"]
+CMD ["gunicorn", "-w", "1", "--threads", "64", "--keep-alive", "0", "-b", "0.0.0.0:8000", "--worker-tmp", "/dev/shm", "--no-control-socket", "app.main:app"]
