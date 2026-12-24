@@ -215,11 +215,14 @@ def desafio(lab):
                 error += " Si es la de la vez anterior, ya no sirve: conseguí la nueva."
         elif len(como) < 15:
             error = "La flag es correcta. Contá en una o dos frases cómo la conseguiste."
+        elif (ev := evaluacion(None, request.form))["puntos"] is None or ev["prob"] not in cvss.PROBABILIDADES or ev["crit"] not in cvss.CRITICIDADES:
+            error = "La flag es correcta. Falta la criticidad: elegí una opción en cada fila, la probabilidad y la criticidad."
         else:
+            crit = (cvss.vector(ev["v"]), ev["prob"], ev["crit"])
             if hecho:  # se conserva la fecha y el relato de la primera vez
-                db().execute("UPDATE logros SET veces=veces+1, rehaciendo=0 WHERE alumno=? AND lab=?", (alumno_id(), lab))
+                db().execute("UPDATE logros SET veces=veces+1, rehaciendo=0, vector=?, probabilidad=?, criticidad=? WHERE alumno=? AND lab=?", (*crit, alumno_id(), lab))
             else:
-                db().execute("INSERT INTO logros(alumno,lab,nombre,como,fecha) VALUES(?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M")))
+                db().execute("INSERT INTO logros(alumno,lab,nombre,como,fecha,vector,probabilidad,criticidad) VALUES(?,?,?,?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M"), *crit))
             db().commit()
             session["festejo"] = lab
             return redirect(url_for("desafio", lab=lab))
@@ -227,7 +230,7 @@ def desafio(lab):
     festejo = resuelto and session.get("festejo") == lab
     if festejo:
         session.pop("festejo")
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, **evaluacion(hecho))
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, **evaluacion(hecho, request.form if request.method == "POST" else None))
 
 
 def evaluacion(hecho, form=None):

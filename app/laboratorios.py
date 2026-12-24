@@ -904,11 +904,25 @@ Muestra galerías de fotos con descarga directa de cada imagen.
 """)
 
 
+def wp_config():
+    return f"<?php\n/** Configuración de WordPress */\ndefine( 'DB_NAME', 'elpinar' );\ndefine( 'DB_USER', 'elpinar_wp' );\ndefine( 'DB_PASSWORD', '{flag_navegador('9-1')}' );\ndefine( 'DB_HOST', 'localhost' );\n$table_prefix = 'wp_';\n"
+
+
+@app.get("/lab/9-1/wp-config.php.bak")
+def l91_respaldo():  # VULNERABLE: quedó la copia que se hizo antes de editar la configuración, y el servidor la entrega como texto
+    return texto(wp_config())
+
+
+@app.get("/lab/9-1/wp-config.php")
+def l91_config():
+    return texto("", tipo="text/html")  # el original se ejecuta como PHP y no muestra nada
+
+
 @app.get("/lab/9-1/wp-content/plugins/galeria-simple/descargar.php")
 def l91_descargar():
     ruta = posixpath.normpath(posixpath.join("/var/www/html/wp-content/plugins/galeria-simple/imagenes", R.args.get("archivo", "")))  # VULNERABLE
     fs = {"/var/www/html/wp-content/plugins/galeria-simple/imagenes/cabana1.jpg": "(imagen JPEG)",
-          "/var/www/html/wp-config.php": f"<?php\n/** Configuración de WordPress */\ndefine( 'DB_NAME', 'elpinar' );\ndefine( 'DB_USER', 'elpinar_wp' );\ndefine( 'DB_PASSWORD', '{flag_navegador('9-1')}' );\ndefine( 'DB_HOST', 'localhost' );\n$table_prefix = 'wp_';\n",
+          "/var/www/html/wp-config.php": wp_config(),
           "/etc/passwd": PASSWD % "Cabanas"}
     t = fs.get(ruta)
     return texto(t, tipo="image/jpeg" if t == "(imagen JPEG)" else "text/plain") if t else texto("Archivo no encontrado.", 404)

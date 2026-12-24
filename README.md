@@ -141,9 +141,9 @@ DATOS=.datos .venv/bin/gunicorn --threads 64 --keep-alive 0 -b 127.0.0.1:8000 ap
 Los laboratorios de estas clases se resuelven con las herramientas de la clase, apuntadas siempre a tu propia máquina:
 
 - **8-1:** `nmap -sV -sC -p 2100-2200 127.0.0.1` y un cliente FTP.
-- **9-1:** `wpscan --url http://neluxlabs.test:8000/lab/9-1/ -e u,p --plugins-detection passive`
+- **9-1:** `wpscan --url http://neluxlabs.test:8000/lab/9-1/ -e u,p,cb --plugins-detection passive`
 - **9-2:** `nuclei -u http://neluxlabs.test:8000/lab/9-2 -tags git` y [git-dumper](https://github.com/arthaud/git-dumper) (`pip install git-dumper`).
-- **10-1 y 10-2:** el navegador y Burp o ZAP.
+- **10-1 y 10-2:** el navegador y sus DevTools (pestaña Red, Editar y reenviar). Quien ya conozca Burp o ZAP también los puede usar.
 
 Antes de empezar:
 

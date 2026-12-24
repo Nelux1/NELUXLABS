@@ -8,6 +8,11 @@ from ..labs import LABS
 from ..owasp import ENLACES, TOP10
 from .datos import CAPTURAS, HALLAZGOS, ORDEN, riesgo
 
+def lab_de(k):
+    """Cómo se busca el laboratorio en NELUXLABS: C6 · La puerta sin cartel."""
+    return f"C{LABS[k]['clase']} · {LABS[k]['nombre']}"
+
+
 TERMINAL = {"8-1", "9-1", "9-2"}  # su segunda imagen es la salida de una herramienta, no una página
 from .explicar import EMPRESA, QUE_ES
 
@@ -238,12 +243,18 @@ class Informe(FPDF):
         self.add_page()
         self.texto("Índice de hallazgos", tam=23, lh=10.5, b="B")
         self.ln(5)
-        paso = min(8, (FIN - self.get_y()) / len(self.ids))
+        self.corto("Cada hallazgo indica el laboratorio de NELUXLABS donde se practica: C6 es la clase 6.", IZQ, self.get_y(), 8.6, GRIS)
+        self.ln(8)
+        paso = 10.5
         for k in self.ids:
+            if self.get_y() + paso > FIN:
+                self.raya(self.get_y())
+                self.add_page()
             h, y = HALLAZGOS[k], self.get_y()
             self.raya(y)
-            self.corto(self.num[k], IZQ, y, 8, GRIS, f="M", h=paso)
-            self.corto(h["titulo"], IZQ + 16, y, 9.8, h=paso, link=ir(k))
+            self.corto(self.num[k], IZQ, y + 1.2, 8, GRIS, f="M", h=5)
+            self.corto(h["titulo"], IZQ + 16, y + 1, 9.8, h=5, link=ir(k))
+            self.corto(lab_de(k), IZQ + 16, y + 5.4, 8.2, VERDE, h=4.4, link=ir(k))
             self.chapa(riesgo(h), IZQ + 134, y + (paso - 4.8) / 2, 18, 4.8, 7.6)
             self.corto(str(self.paginas.get(k, "")), IZQ + ANCHO - 14, y, 9.8, TINTA, "B", w=14, align="R", h=paso)
             self.set_y(y + paso)
@@ -496,6 +507,9 @@ class Informe(FPDF):
         self.corto("Host afectado", IZQ, self.get_y(), 8.6, GRIS)
         self.set_y(self.get_y())
         self.texto(f"{SITIO}{h['donde']}" if h["donde"].startswith("/") else h["donde"], IZQ + 26, ANCHO - 26, 8.6, 5, f="M")
+        self.corto("Laboratorio", IZQ, self.get_y(), 8.6, GRIS)
+        self.corto(lab_de(k), IZQ + 26, self.get_y(), 9)
+        self.ln(5)
         self.corto("Aplicación", IZQ, self.get_y(), 8.6, GRIS)
         self.corto(h["sitio"], IZQ + 26, self.get_y(), 9)
         self.ln(5)
