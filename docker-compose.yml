@@ -19,13 +19,13 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       # Clases abiertas. El resto figura como "Todavía no la vimos".
-      LABS_ABIERTOS: "6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,25"
+      LABS_ABIERTOS: "6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,25"
       TALLER: "http://taller:9009/"
       # "si": los laboratorios se abren de a uno, al completar el anterior (flag y criticidad). "no": todos abiertos.
       EN_ORDEN: "si"
     volumes:
       - datos:/datos
-    networks: [web, interna]
+    networks: [web, interna, oficina]
     depends_on: [taller]
     restart: "no"
 
@@ -49,7 +49,21 @@ services:
     init: true
     restart: "no"
 
+  # Laboratorio 12-1: una empleada que entra a la intranet por HTTP. Solo está en la red "oficina", sin internet.
+  empleada:
+    <<: *aislado
+    command: ["python3", "-m", "app.empleada"]
+    networks: [oficina]
+    depends_on: [neluxlabs]
+    init: true
+    restart: "no"
+
 networks:
+  # La red de la oficina del 12-1. En tu equipo aparece como la interfaz nl-oficina: ahí se captura con Wireshark.
+  oficina:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.name: nl-oficina
   servicios:
   web:
   interna:

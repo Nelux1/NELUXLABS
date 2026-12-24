@@ -1089,3 +1089,21 @@ def l102_panel():
     e = faro()
     c = e["cuentas"].get(e["sesion"])
     return pagina("10-2", "Club de Beneficios Faro · Mi cuenta", "#ef6c00", '''{% if not c %}<p class="er">Primero creá tu cuenta.</p>{% else %}<div class="card"><h2>Hola, {{ c.nombre or c.usuario }}</h2><p>Rol: {{ c.rol }} · Puntos: {{ c.puntos }}</p>{% if c.rol == "admin" %}<p class="nota">Panel de administración. Clave de los cupones: {{ f }}</p>{% endif %}</div>{% endif %}''', c=c, f=flag("10-2") if c and c.get("rol") == "admin" else "")
+
+
+# ------------------------------------------------------------------ 12-1  credenciales en texto plano (la empleada corre en el contenedor "empleada")
+T121 = "Distribuidora Andes · Intranet del depósito", "#5d4037"
+
+
+@app.get("/lab/12-1/")
+def l121():
+    return pagina("12-1", *T121, '''<div class="card"><p>La intranet del depósito se usa desde la red de la oficina. Laura, la encargada, entra cada pocos segundos para revisar los pedidos.</p>
+<p class="nota">Esta página se sirve por HTTP, sin cifrar.</p>
+<form method="post" action="/lab/12-1/ingresar"><p><input name="usuario" placeholder="Usuario" autocomplete="off"></p><p><input name="clave" type="password" placeholder="Clave"></p><button>Ingresar</button></form></div>''')
+
+
+@app.post("/lab/12-1/ingresar")
+def l121_ingresar():
+    from .empleada import CLAVE, USUARIO
+    ok = R.form.get("usuario") == USUARIO and R.form.get("clave") == CLAVE  # VULNERABLE: el formulario viaja por HTTP, legible para cualquiera en la red
+    return pagina("12-1", *T121, '''{% if ok %}<div class="card"><h2>Hola, Laura</h2><p>Pedidos pendientes: 14 · Remitos sin firmar: 3</p><p class="nota">Código del portón del depósito: {{ f }}</p></div>{% else %}<div class="card"><p class="er">Usuario o clave incorrectos.</p><p><a href="/lab/12-1/">Volver</a></p></div>{% endif %}''', 200 if ok else 401, ok=ok, f=flag_navegador("12-1") if ok else "")

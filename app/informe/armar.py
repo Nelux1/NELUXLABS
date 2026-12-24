@@ -13,7 +13,7 @@ def lab_de(k):
     return f"C{LABS[k]['clase']} · {LABS[k]['nombre']}"
 
 
-TERMINAL = {"8-1", "9-1", "9-2"}  # su segunda imagen es la salida de una herramienta, no una página
+TERMINAL = {"8-1", "9-1", "9-2", "12-1"}  # su segunda imagen es la salida de una herramienta, no una página
 from .explicar import EMPRESA, QUE_ES
 from ..puntaje import de, maximo, pistas_de
 
@@ -334,7 +334,7 @@ class Informe(FPDF):
         self.set_y(y + 45)
         self.sub("Qué podría pasar")
         for t, d, ks in (("Tomar el control de un servidor", "Cuatro aplicaciones ejecutan instrucciones que escribe el visitante. Desde ahí se puede leer, modificar o borrar todo.", "17-2 21-1 21-3 23-1"),
-                         ("Robar datos de clientes y contraseñas", "Hay facturas, pedidos, fichas y respaldos que se leen sin tener permiso.", "6-1 6-2 7-1 8-1 8-2 9-1 9-2 10-1 15-1 18-2 18-4 19-1 19-2 20-2 20-3 19-3"),
+                         ("Robar datos de clientes y contraseñas", "Hay facturas, pedidos, fichas y respaldos que se leen sin tener permiso.", "6-1 6-2 7-1 8-1 8-2 9-1 9-2 10-1 12-1 15-1 18-2 18-4 19-1 19-2 20-2 20-3 19-3"),
                          ("Perder dinero en cada venta", "Los precios, cantidades y cupones se pueden alterar antes de confirmar una compra.", "11-1 15-4 18-1 22-2"),
                          ("Actuar en nombre de otra persona", "Se puede entrar a cuentas ajenas, volverse administrador o engañar a un usuario para que haga algo sin saberlo.", "10-2 13-1 14-1 14-2 15-2 15-3 16-1 16-2 17-1 20-1 23-2 23-3")):
             ks = [k for k in ks.split() if k in ids]

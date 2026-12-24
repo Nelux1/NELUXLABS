@@ -87,7 +87,7 @@ echo "127.0.0.1 neluxlabs.test" | sudo tee -a /etc/hosts
 
 ## Clases abiertas
 
-Son 44 laboratorios de 18 clases. Se puede elegir cuáles se ven en `docker-compose.yml`; el resto aparece como "Todavía no la vimos":
+Son 45 laboratorios de 19 clases. Se puede elegir cuáles se ven en `docker-compose.yml`; el resto aparece como "Todavía no la vimos":
 
 ```yaml
 LABS_ABIERTOS: "6,7,11"
@@ -142,8 +142,9 @@ DATOS=.datos .venv/bin/gunicorn --threads 64 --keep-alive 0 -b 127.0.0.1:8000 ap
 - **Portal:** escucha solo en `127.0.0.1`. Corre sin privilegios y con el disco en modo lectura.
 - **Taller:** es otro contenedor, donde se ejecutan los comandos de los laboratorios de RCE. No tiene internet, ni puertos abiertos, ni acceso al progreso.
 - **Servicios:** es el contenedor del laboratorio 8-1. Abre un FTP (2121) y un SSH falso (2122) solo en `127.0.0.1`, más los puertos 30000 a 30009 para el modo pasivo del FTP. No tiene datos del portal.
+- **Empleada:** es el contenedor del laboratorio 12-1. Entra a la intranet por HTTP cada 20 segundos. Solo está en la red `oficina`, que es interna y sin internet. En tu equipo esa red aparece como la interfaz `nl-oficina`.
 
-## Herramientas de las clases 8 a 10
+## Herramientas de las clases 8 a 12
 
 Los laboratorios de estas clases se resuelven con las herramientas de la clase, apuntadas siempre a tu propia máquina:
 
@@ -151,19 +152,21 @@ Los laboratorios de estas clases se resuelven con las herramientas de la clase, 
 - **9-1:** `wpscan --url http://neluxlabs.test:8000/lab/9-1/ -e u,p,cb --plugins-detection passive`
 - **9-2:** `nuclei -u http://neluxlabs.test:8000/lab/9-2 -tags git` y [git-dumper](https://github.com/arthaud/git-dumper) (`pip install git-dumper`).
 - **10-1 y 10-2:** el navegador y sus DevTools (pestaña Red, Editar y reenviar). Quien ya conozca Burp o ZAP también los puede usar.
+- **12-1:** Wireshark sobre la interfaz `nl-oficina`, con el filtro `http.request.method == "POST"`. También sirve `tshark -i nl-oficina -Y 'http.request.method == "POST"' -V`.
 
 Antes de empezar:
 
-- **Si ya tenías NELUXLABS instalado**, actualizalo y reconstruí los contenedores para que se cree el del FTP del 8-1:
+- **Si ya tenías NELUXLABS instalado**, actualizalo y reconstruí los contenedores para que se creen el FTP del 8-1 y la empleada del 12-1:
   ```bash
   git pull
   sudo docker compose up -d --build
   ```
 - **WPScan** pide actualizar su base la primera vez que lo corrés. Si no tenés internet o no querés esperar, agregá `--no-update`. Si repetís un escaneo y ves resultados viejos, agregá `--clear-cache`.
 - **git-dumper** no viene instalado en Kali. Instalalo con `pipx install git-dumper` (o `pip install git-dumper` dentro de un entorno virtual).
+- **Wireshark** necesita permiso para capturar. Abrilo con `sudo wireshark`, o agregá tu usuario al grupo con `sudo usermod -aG wireshark $USER` y volvé a iniciar sesión. La interfaz `nl-oficina` solo existe con NELUXLABS levantado: si no la ves, corré `ip link` y `sudo docker compose up -d --build`. En Windows o Mac, Docker corre dentro de una máquina virtual y esa red no se ve desde el equipo: hacé este lab en Kali.
 - **Nuclei** usa sus plantillas. Si es la primera vez, corré `nuclei -update-templates`.
 
-Las herramientas pueden recorrer los laboratorios 9-1, 9-2 y 10-1 sin la cookie de NELUXLABS. La flag aparece cuando abrís la página final en el navegador, con tu nombre ya cargado.
+Las herramientas pueden recorrer los laboratorios 9-1, 9-2 y 10-1 sin la cookie de NELUXLABS (el 12-1 también, porque lo usa la empleada). La flag aparece cuando abrís la página final en el navegador, con tu nombre ya cargado.
 
 ## Uso responsable
 

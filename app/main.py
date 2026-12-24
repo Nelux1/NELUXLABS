@@ -118,9 +118,10 @@ def filtro():
     if request.endpoint in ("static", "inicio", "entrar", "ayuda"):
         return
     # Los de recon se recorren con herramientas como dirsearch o katana, que no llevan la sesión
-    # WPScan, Nuclei, git-dumper y ffuf tampoco: por eso los laboratorios 9-1, 9-2 y 10-1 se abren sin sesión
+    # WPScan, Nuclei, git-dumper y ffuf tampoco: por eso los laboratorios 9-1, 9-2 y 10-1 se abren sin sesión.
+    # El 12-1 también: lo usa la "empleada" simulada, que no tiene sesión.
     ep = request.endpoint or ""
-    libre = {"l61": 6, "l62": 6, "l72": 7}.get(ep) or next((c for p, c in (("l91", 9), ("l92", 9), ("l101", 10)) if ep.startswith(p)), None)
+    libre = {"l61": 6, "l62": 6, "l72": 7}.get(ep) or next((c for p, c in (("l91", 9), ("l92", 9), ("l101", 10), ("l121", 12)) if ep.startswith(p)), None)
     if not session.get("nombre") and libre not in ABIERTOS:
         return redirect(url_for("inicio"))
     m = re.match(r"^/(?:lab|desafio)/([\d]+-\d+)", request.path)
