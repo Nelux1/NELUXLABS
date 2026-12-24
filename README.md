@@ -135,6 +135,17 @@ Los laboratorios de estas clases se resuelven con las herramientas de la clase, 
 - **9-2:** `nuclei -u http://neluxlabs.test:8000/lab/9-2 -tags git` y [git-dumper](https://github.com/arthaud/git-dumper) (`pip install git-dumper`).
 - **10-1 y 10-2:** el navegador y Burp o ZAP.
 
+Antes de empezar:
+
+- **Si ya tenías NELUXLABS instalado**, actualizalo y reconstruí los contenedores para que se cree el del FTP del 8-1:
+  ```bash
+  git pull
+  sudo docker compose up -d --build
+  ```
+- **WPScan** pide actualizar su base la primera vez que lo corrés. Si no tenés internet o no querés esperar, agregá `--no-update`. Si repetís un escaneo y ves resultados viejos, agregá `--clear-cache`.
+- **git-dumper** no viene instalado en Kali. Instalalo con `pipx install git-dumper` (o `pip install git-dumper` dentro de un entorno virtual).
+- **Nuclei** usa sus plantillas. Si es la primera vez, corré `nuclei -update-templates`.
+
 Las herramientas pueden recorrer los laboratorios 9-1, 9-2 y 10-1 sin la cookie de NELUXLABS. La flag aparece cuando abrís la página final en el navegador, con tu nombre ya cargado.
 
 ## Uso responsable
