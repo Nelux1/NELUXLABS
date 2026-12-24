@@ -2,7 +2,7 @@
 
 La explicación (de "vuln" para abajo) se muestra recién cuando el alumno registra la flag.
 """
-CLASES = [6, 7, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25]
+CLASES = [6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25]
 
 LABS = {
  "15-1": dict(clase=15, nombre="La factura del vecino", nivel="Fácil", url="/lab/15-1/",

@@ -87,7 +87,7 @@ echo "127.0.0.1 neluxlabs.test" | sudo tee -a /etc/hosts
 
 ## Clases abiertas
 
-Son 38 laboratorios de 15 clases. Se puede elegir cuáles se ven en `docker-compose.yml`; el resto aparece como "Todavía no la vimos":
+Son 44 laboratorios de 18 clases. Se puede elegir cuáles se ven en `docker-compose.yml`; el resto aparece como "Todavía no la vimos":
 
 ```yaml
 LABS_ABIERTOS: "6,7,11"
@@ -97,7 +97,7 @@ Después de cambiarlo, ejecutá `sudo docker compose up -d`.
 
 ## Sin Docker
 
-Con Python 3.11 o superior, en Linux o Mac. Los laboratorios 17-2, 21-1, 21-3 y 23-1 no funcionan así, porque ejecutan comandos de verdad y necesitan el contenedor aislado.
+Con Python 3.11 o superior, en Linux o Mac. Los laboratorios 17-2, 21-1, 21-3 y 23-1 no funcionan así, porque ejecutan comandos de verdad y necesitan el contenedor aislado. El 8-1 tampoco: el FTP corre en su propio contenedor.
 
 ```bash
 python3 -m venv .venv
@@ -124,6 +124,18 @@ DATOS=.datos .venv/bin/gunicorn --threads 64 --keep-alive 0 -b 127.0.0.1:8000 ap
 
 - **Portal:** escucha solo en `127.0.0.1`. Corre sin privilegios y con el disco en modo lectura.
 - **Taller:** es otro contenedor, donde se ejecutan los comandos de los laboratorios de RCE. No tiene internet, ni puertos abiertos, ni acceso al progreso.
+- **Servicios:** es el contenedor del laboratorio 8-1. Abre un FTP (2121) y un SSH falso (2122) solo en `127.0.0.1`, más los puertos 30000 a 30009 para el modo pasivo del FTP. No tiene datos del portal.
+
+## Herramientas de las clases 8 a 10
+
+Los laboratorios de estas clases se resuelven con las herramientas de la clase, apuntadas siempre a tu propia máquina:
+
+- **8-1:** `nmap -sV -sC -p 2100-2200 127.0.0.1` y un cliente FTP.
+- **9-1:** `wpscan --url http://neluxlabs.test:8000/lab/9-1/ -e u,p --plugins-detection passive`
+- **9-2:** `nuclei -u http://neluxlabs.test:8000/lab/9-2 -tags git` y [git-dumper](https://github.com/arthaud/git-dumper) (`pip install git-dumper`).
+- **10-1 y 10-2:** el navegador y Burp o ZAP.
+
+Las herramientas pueden recorrer los laboratorios 9-1, 9-2 y 10-1 sin la cookie de NELUXLABS. La flag aparece cuando abrís la página final en el navegador, con tu nombre ya cargado.
 
 ## Uso responsable
 

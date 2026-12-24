@@ -777,3 +777,301 @@ def l233_admin():
     if not colmena()["admin"]:
         return redirect("/lab/23-3/ingresar")
     return pagina("23-3", "Coworking La Colmena · Administración", "#f9a825", '<div class="card"><h2>Panel de administración</h2><p>Socios: 4 · Facturación del mes: $3.180.000</p><p class="nota">Clave de la caja: {{ f }}</p></div>', f=flag("23-3"))
+
+
+# ------------------------------------------------------------------ 8-1  servicios expuestos (el FTP corre en el contenedor "servicios")
+@app.route("/lab/8-1/", methods=["GET", "POST"])
+def l81():
+    msg, ok = "", False
+    if R.method == "POST":
+        ok = R.form.get("codigo", "").strip().upper() == "DELTA-7731-SURCO"
+        msg = "Código correcto. Bienvenido al panel de pedidos." if ok else "Código incorrecto."
+    return pagina("8-1", "Agroinsumos Delta · Panel de pedidos", "#33691e", '''<div class="card"><p>El panel de pedidos de Agroinsumos Delta pide un código de acceso. Los servidores de la empresa, para este laboratorio, están en tu propia máquina: <code>127.0.0.1</code>, en algún puerto entre el 2100 y el 2200.</p>
+<form method="post"><input name="codigo" placeholder="Código de acceso" autocomplete="off" size="30"> <button>Entrar</button></form>{% if msg %}<p class="{{ 'nota' if ok else 'er' }}">{{ msg }}{% if ok %} Clave del depósito: {{ f }}{% endif %}</p>{% endif %}</div>''', msg=msg, ok=ok, f=flag("8-1") if ok else "")
+
+
+# ------------------------------------------------------------------ 8-2  verificar un reporte de escáner: un solo hallazgo es real
+NESSUS = [("Alta", "Apache HTTP Server 2.4.49 Path Traversal (CVE-2021-41773)", "La versión informada en un escaneo anterior es vulnerable a recorrido de rutas."),
+          ("Media", "Apache server-status accesible", "La página /server-status responde sin autenticación."),
+          ("Media", "phpinfo() expuesto", "Se encontró /phpinfo.php con información de configuración."),
+          ("Media", "Listado de directorios habilitado", "La carpeta /uploads/ muestra su contenido."),
+          ("Baja", "Falta la cabecera X-Frame-Options", "La página puede cargarse dentro de un marco.")]
+
+
+@app.get("/lab/8-2/")
+def l82():
+    return pagina("8-2", "Molinos del Sur · Reporte de escaneo", "#455a64", '''<div class="card"><p>El equipo pasó un escáner contra la intranet de Molinos del Sur, publicada en <a href="/lab/8-2/sitio/">/lab/8-2/sitio/</a>. Antes de mandar el informe hay que confirmar cada hallazgo a mano.</p><table><tr><th>Riesgo</th><th>Hallazgo</th><th>Detalle</th></tr>{% for r, t, d in n %}<tr><td>{{ r }}</td><td>{{ t }}</td><td>{{ d }}</td></tr>{% endfor %}</table></div>''', n=NESSUS)
+
+
+def sitio82(cuerpo, codigo=200, tipo="text/html"):
+    if codigo >= 400:  # la firma de Apache en las páginas de error dice la versión real
+        cuerpo += "<hr><address>Apache/2.4.58 (Ubuntu) Server at intranet.molinosdelsur.example Port 80</address>"
+    r = texto(cuerpo, codigo, tipo)
+    r.headers["X-Frame-Options"] = "SAMEORIGIN"
+    return r
+
+
+@app.get("/lab/8-2/sitio/")
+@app.get("/lab/8-2/sitio/<path:p>")
+def l82_sitio(p=""):
+    tok = firma("8-2")[:24]
+    if p == "":
+        return sitio82("<h1>Intranet de Molinos del Sur</h1><p>Acceso solo para personal.</p>")
+    if p == "server-status":  # VULNERABLE: el estado de Apache quedó abierto y muestra los pedidos en curso
+        return sitio82(f"""<h1>Apache Server Status for intranet.molinosdelsur.example</h1><p>Server Version: Apache/2.4.58 (Ubuntu)</p><p>Current Time: {datetime.now(AR):%A, %d-%b-%Y %H:%M:%S}</p><p>12 requests currently being processed, 38 idle workers</p>
+<pre>Srv  PID   Client        VHost                           Request
+0-0  2211  10.0.4.17     intranet.molinosdelsur.example  GET /index.html HTTP/1.1
+1-0  2212  10.0.4.22     intranet.molinosdelsur.example  GET /panel/exportar?token={tok} HTTP/1.1
+2-0  2213  127.0.0.1     intranet.molinosdelsur.example  GET /server-status HTTP/1.1</pre>""")
+    if p == "panel/exportar":
+        if R.args.get("token") != tok:
+            return sitio82("<p>Token inválido.</p>", 403)
+        return sitio82("cuenta,saldo\nproveedores,1840000\ncaja_chica,12000\nclave_de_exportacion," + flag("8-2") + "\n", tipo="text/csv")
+    if p.startswith("uploads"):
+        return sitio82("<h1>Forbidden</h1><p>You don't have permission to access this resource.</p>", 403)
+    return sitio82("<h1>Not Found</h1><p>The requested URL was not found on this server.</p>", 404)
+
+
+# ------------------------------------------------------------------ 9-1  WordPress con un plugin vulnerable (simulado, pero responde como uno real)
+WP = "/lab/9-1/"
+
+
+@app.get("/lab/9-1/")
+def l91():
+    autor = {"1": "admin", "2": "lucia"}
+    if "author" in R.args:  # como WordPress: ?author=N redirige al autor, y así se enumeran los usuarios
+        return redirect(f"{WP}author/{autor[R.args['author']]}/", 301) if R.args["author"] in autor else texto("<h1>Página no encontrada</h1>", 404, "text/html")
+    r = make_response(f'''<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cabañas El Pinar &#8211; Escapadas en las sierras</title>
+<meta name="generator" content="WordPress 5.8.1">
+<link rel="stylesheet" href="{WP}wp-content/themes/twentytwentyone/style.css?ver=5.8.1">
+<link rel="stylesheet" href="{WP}wp-content/plugins/galeria-simple/css/galeria.css?ver=1.2.0">
+<link rel="https://api.w.org/" href="{WP}wp-json/">
+<script src="{WP}wp-includes/js/jquery/jquery.min.js?ver=3.6.0"></script></head>
+<body class="home blog"><div class="nl" style="font:14px sans-serif;background:#111;color:#fff;padding:6px 12px"><b>NELUXLABS</b> · <a style="color:#9cf" href="/desafio/9-1">Consigna y pistas</a> · <a style="color:#9cf" href="/lab/9-1/reiniciar">Reiniciar</a> · <a style="color:#9cf" href="/">Todos los laboratorios</a></div>
+<header style="background:#2e4a33;color:#fff;padding:30px"><h1>Cabañas El Pinar</h1><p>Escapadas en las sierras</p></header>
+<main style="padding:20px;font-family:sans-serif"><article><h2>Temporada de invierno</h2><p>Reservá tu cabaña con desayuno incluido. Publicado por <a href="{WP}author/admin/">admin</a></p>
+<div class="galeria-simple"><img src="{WP}wp-content/plugins/galeria-simple/descargar.php?archivo=cabana1.jpg" alt="Cabaña" width="300"></div></article></main>
+<script src="{WP}wp-content/plugins/galeria-simple/js/galeria.js?ver=1.2.0"></script><script src="/static/flag.js"></script></body></html>''')
+    r.headers["Link"] = f'<{R.host_url.rstrip("/")}{WP}wp-json/>; rel="https://api.w.org/"'
+    return r
+
+
+@app.get("/lab/9-1/readme.html")
+def l91_readme():
+    return texto("<!DOCTYPE html><html><head><title>WordPress &#8250; ReadMe</title></head><body><h1 id=\"logo\">WordPress</h1><p style=\"text-align: center\">Versión 5.8.1</p><p>Semantic Personal Publishing Platform</p></body></html>", tipo="text/html")
+
+
+@app.get("/lab/9-1/wp-json/")
+@app.get("/lab/9-1/wp-json/wp/v2/users")
+@app.get("/lab/9-1/wp-json/wp/v2/users/")
+def l91_users():
+    if R.path.rstrip("/").endswith("users"):  # VULNERABLE: la API lista los usuarios
+        return make_response(json.dumps([{"id": 1, "name": "admin", "slug": "admin", "link": f"{R.host_url.rstrip('/')}{WP}author/admin/"}, {"id": 2, "name": "Lucía Ferro", "slug": "lucia", "link": f"{R.host_url.rstrip('/')}{WP}author/lucia/"}]), 200, {"Content-Type": "application/json"})
+    return make_response(json.dumps({"name": "Cabañas El Pinar", "namespaces": ["oembed/1.0", "wp/v2"]}), 200, {"Content-Type": "application/json"})
+
+
+@app.route("/lab/9-1/xmlrpc.php", methods=["GET", "POST"])
+def l91_xmlrpc():
+    if R.method == "GET":
+        return texto("XML-RPC server accepts POST requests only.")
+    return texto('<?xml version="1.0"?><methodResponse><fault><value><struct><member><name>faultCode</name><value><int>403</int></value></member><member><name>faultString</name><value><string>Incorrect username or password.</string></value></member></struct></value></fault></methodResponse>', tipo="text/xml")
+
+
+@app.get("/lab/9-1/wp-login.php")
+def l91_login():
+    return texto('<!DOCTYPE html><html><head><title>Acceder &lsaquo; Cabañas El Pinar &#8212; WordPress</title></head><body class="login"><form name="loginform" id="loginform" action="wp-login.php" method="post"><input type="text" name="log" id="user_login"><input type="password" name="pwd" id="user_pass"><input type="submit" name="wp-submit" value="Acceder"></form></body></html>', tipo="text/html")
+
+
+@app.get("/lab/9-1/wp-content/plugins/galeria-simple/readme.txt")
+def l91_plugin():
+    return texto("""=== Galería Simple ===
+Contributors: estudiopixel
+Tags: gallery, images
+Requires at least: 5.0
+Tested up to: 5.8
+Stable tag: 1.2.0
+License: GPLv2 or later
+
+Muestra galerías de fotos con descarga directa de cada imagen.
+
+== Changelog ==
+
+= 1.2.1 =
+* Seguridad: descargar.php permitía bajar archivos fuera de la carpeta de imágenes. Actualizar cuanto antes.
+
+= 1.2.0 =
+* Nuevo botón de descarga directa.
+""")
+
+
+@app.get("/lab/9-1/wp-content/plugins/galeria-simple/descargar.php")
+def l91_descargar():
+    ruta = posixpath.normpath(posixpath.join("/var/www/html/wp-content/plugins/galeria-simple/imagenes", R.args.get("archivo", "")))  # VULNERABLE
+    fs = {"/var/www/html/wp-content/plugins/galeria-simple/imagenes/cabana1.jpg": "(imagen JPEG)",
+          "/var/www/html/wp-config.php": f"<?php\n/** Configuración de WordPress */\ndefine( 'DB_NAME', 'elpinar' );\ndefine( 'DB_USER', 'elpinar_wp' );\ndefine( 'DB_PASSWORD', '{flag_navegador('9-1')}' );\ndefine( 'DB_HOST', 'localhost' );\n$table_prefix = 'wp_';\n",
+          "/etc/passwd": PASSWD % "Cabanas"}
+    t = fs.get(ruta)
+    return texto(t, tipo="image/jpeg" if t == "(imagen JPEG)" else "text/plain") if t else texto("Archivo no encontrado.", 404)
+
+
+@app.get("/lab/9-1/<path:p>")
+def l91_resto(p):
+    if p in ("author/admin/", "author/lucia/"):
+        return texto(f"<!doctype html><html><head><title>{p.split('/')[1]} &#8211; Cabañas El Pinar</title></head><body class=\"archive author\"><h1>Autor: {p.split('/')[1]}</h1></body></html>", tipo="text/html")
+    if p == "reiniciar":
+        return redirect(WP)
+    if p in ("wp-content/themes/twentytwentyone/style.css", "wp-content/plugins/galeria-simple/css/galeria.css", "wp-content/plugins/galeria-simple/js/galeria.js", "wp-includes/js/jquery/jquery.min.js"):
+        return texto("/* */", tipo="text/css" if p.endswith(".css") else "application/javascript")
+    return texto("<h1>Página no encontrada</h1>", 404, "text/html")
+
+
+# ------------------------------------------------------------------ 9-2  carpeta .git publicada (los objetos son de verdad: sirven con git-dumper)
+def _git():
+    import zlib
+    objs = {}
+
+    def obj(tipo, datos):
+        crudo = f"{tipo} {len(datos)}\0".encode() + datos
+        h = hashlib.sha1(crudo).hexdigest()
+        objs[h] = zlib.compress(crudo)
+        return h
+
+    def arbol(archivos):
+        return obj("tree", b"".join(b"100644 " + n.encode() + b"\0" + bytes.fromhex(h) for n, h in sorted(archivos.items())))
+
+    index = obj("blob", "<?php include 'config.php'; ?>\n<h1>Viajes Horizonte</h1>\n<p>Paquetes a la costa y a las sierras.</p>\n".encode())
+    config = obj("blob", "<?php\n// Acceso al panel de administración\n$admin_usuario = 'gerencia';\n$admin_clave = 'Horizonte#2019!';\n".encode())
+    ignorar = obj("blob", b"config.php\n")
+    autor = "Diego Paz <diego@viajeshorizonte.example>"
+    t1 = arbol({"index.php": index, "config.php": config})
+    c1 = obj("commit", f"tree {t1}\nauthor {autor} 1700000000 -0300\ncommitter {autor} 1700000000 -0300\n\nPrimera versión del sitio\n".encode())
+    t2 = arbol({"index.php": index, ".gitignore": ignorar})
+    c2 = obj("commit", f"tree {t2}\nparent {c1}\nauthor {autor} 1700090000 -0300\ncommitter {autor} 1700090000 -0300\n\nSaco config.php del repositorio\n".encode())
+    cero = "0" * 40
+    archivos = {"HEAD": "ref: refs/heads/master\n", "refs/heads/master": c2 + "\n", "ORIG_HEAD": c1 + "\n",
+                "config": "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n\tlogallrefupdates = true\n",
+                "description": "Unnamed repository; edit this file 'description' to name the repository.\n",
+                "logs/HEAD": f"{cero} {c1} {autor} 1700000000 -0300\tcommit (initial): Primera versión del sitio\n{c1} {c2} {autor} 1700090000 -0300\tcommit: Saco config.php del repositorio\n",
+                "COMMIT_EDITMSG": "Saco config.php del repositorio\n"}
+    archivos["logs/refs/heads/master"] = archivos["logs/HEAD"]
+    return archivos, objs
+
+
+GIT92, OBJ92 = _git()
+
+
+@app.get("/lab/9-2/")
+def l92():
+    return pagina("9-2", "Viajes Horizonte", "#00838f", '<div class="card"><h2>Paquetes a la costa y a las sierras</h2><p>Consultá por WhatsApp. El personal entra por la <a href="/lab/9-2/admin">administración</a>.</p></div>')
+
+
+@app.get("/lab/9-2/.git/")
+@app.get("/lab/9-2/.git/<path:p>")
+def l92_git(p=""):
+    if p.startswith("objects/") and len(p) == 49:  # VULNERABLE: la carpeta .git quedó dentro del sitio
+        o = OBJ92.get(p[8:10] + p[11:])
+        return make_response(o, 200, {"Content-Type": "application/octet-stream"}) if o else texto("Not Found", 404)
+    if p in GIT92:
+        return texto(GIT92[p])
+    if p == "":
+        return texto("Forbidden", 403)
+    return texto("Not Found", 404)
+
+
+@app.route("/lab/9-2/admin", methods=["GET", "POST"])
+def l92_admin():
+    ok = R.method == "POST" and R.form.get("usuario") == "gerencia" and R.form.get("clave") == "Horizonte#2019!"
+    return pagina("9-2", "Viajes Horizonte · Administración", "#00838f", '''{% if ok %}<div class="card"><h2>Hola, gerencia</h2><p class="nota">Clave de la cuenta de pagos: {{ f }}</p></div>{% else %}<div class="card"><form method="post"><p><input name="usuario" placeholder="Usuario" autocomplete="off"></p><p><input name="clave" type="password" placeholder="Clave"></p><button>Entrar</button></form>{% if m %}<p class="er">Usuario o clave incorrectos.</p>{% endif %}</div>{% endif %}''', ok=ok, m=R.method == "POST", f=flag_navegador("9-2") if ok else "")
+
+
+# ------------------------------------------------------------------ 10-1  una versión vieja de la API que nadie apagó
+USUARIOS_101 = [{"id": 1, "usuario": "vrojas", "rol": "administradora", "clave_temporal": "Andina-2024-vr"}, {"id": 7, "usuario": "mquiroga", "rol": "operador", "clave_temporal": "Andina-2024-mq"}, {"id": 12, "usuario": "transportes.norte", "rol": "cliente", "clave_temporal": "Andina-2024-tn"}]
+
+
+def swagger(version, rutas):
+    return make_response(json.dumps({"openapi": "3.0.0", "info": {"title": "Logística Andina API", "version": version}, "servers": [{"url": f"/lab/10-1/api/{version}"}], "paths": rutas}, ensure_ascii=False, indent=2), 200, {"Content-Type": "application/json"})
+
+
+@app.get("/lab/10-1/")
+def l101():
+    return pagina("10-1", "Logística Andina · Portal de clientes", "#1565c0", '''<div class="card"><p>Seguí tus envíos. La documentación de la API está en <a href="/lab/10-1/api/v2/swagger.json">/api/v2/swagger.json</a>.</p><p><a href="/lab/10-1/ingresar">Ingresar</a></p></div><script>
+// Portal de clientes. La v1 queda hasta que migren todos los clientes.
+fetch("/lab/10-1/api/v2/envios", {headers: {"Authorization": "Bearer " + (localStorage.token || "")}});
+</script>''')
+
+
+@app.get("/lab/10-1/api/v2/swagger.json")
+def l101_sw2():
+    return swagger("v2", {"/envios": {"get": {"summary": "Envíos del cliente", "security": [{"bearer": []}]}}, "/usuarios": {"get": {"summary": "Usuarios (solo administración)", "security": [{"bearer": []}]}}})
+
+
+@app.get("/lab/10-1/api/v1/swagger.json")
+def l101_sw1():
+    return swagger("v1", {"/envios": {"get": {"summary": "Envíos"}}, "/usuarios": {"get": {"summary": "Listado de usuarios con su clave temporal, para el alta inicial"}}})
+
+
+@app.get("/lab/10-1/api/v2/<path:p>")
+def l101_v2(p):
+    return make_response({"error": "Falta el token o no es válido"}, 401)
+
+
+@app.get("/lab/10-1/api/v1/usuarios")
+def l101_v1():
+    return {"usuarios": USUARIOS_101}  # VULNERABLE: la v1 no pide autenticación y devuelve las claves
+
+
+@app.get("/lab/10-1/api/v1/envios")
+def l101_v1e():
+    return {"envios": [{"id": 5531, "cliente": "Transportes Norte", "estado": "En camino"}]}
+
+
+@app.route("/lab/10-1/ingresar", methods=["GET", "POST"])
+def l101_ingresar():
+    u = next((x for x in USUARIOS_101 if x["usuario"] == R.form.get("usuario") and x["clave_temporal"] == R.form.get("clave")), None) if R.method == "POST" else None
+    return pagina("10-1", "Logística Andina · Ingresar", "#1565c0", '''{% if u %}<div class="card"><h2>Hola, {{ u.usuario }}</h2><p>Rol: {{ u.rol }}</p>{% if u.rol == "administradora" %}<p class="nota">Clave de facturación: {{ f }}</p>{% else %}<p>Tus envíos: 1 en camino.</p>{% endif %}</div>{% else %}<div class="card"><form method="post"><p><input name="usuario" placeholder="Usuario" autocomplete="off"></p><p><input name="clave" type="password" placeholder="Clave"></p><button>Ingresar</button></form>{% if m %}<p class="er">Usuario o clave incorrectos.</p>{% endif %}</div>{% endif %}''', u=u, m=R.method == "POST", f=flag_navegador("10-1") if u and u["rol"] == "administradora" else "")
+
+
+# ------------------------------------------------------------------ 10-2  asignación masiva en el registro
+def faro():
+    return estado("10-2", {"cuentas": {}, "sesion": None})
+
+
+@app.get("/lab/10-2/")
+def l102():
+    return pagina("10-2", "Club de Beneficios Faro", "#ef6c00", '''<div class="card"><h2>Sumate al club</h2><p>El alta se hace con la API: <code>POST /lab/10-2/api/registro</code>. La documentación está en <a href="/lab/10-2/api/swagger.json">/lab/10-2/api/swagger.json</a>.</p>
+<form id="alta"><p><input name="usuario" placeholder="Usuario" autocomplete="off"></p><p><input name="nombre" placeholder="Tu nombre" autocomplete="off"></p><p><input name="clave" type="password" placeholder="Clave"></p><button>Crear cuenta</button></form><p id="r"></p><p><a href="/lab/10-2/panel">Mi cuenta</a></p></div>
+<script>document.getElementById("alta").onsubmit = async e => { e.preventDefault(); const d = Object.fromEntries(new FormData(e.target));
+const r = await fetch("/lab/10-2/api/registro", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(d)}); document.getElementById("r").textContent = JSON.stringify(await r.json()); };</script>''')
+
+
+@app.get("/lab/10-2/api/swagger.json")
+def l102_sw():
+    esquema = {"type": "object", "properties": {"usuario": {"type": "string"}, "nombre": {"type": "string"}, "clave": {"type": "string"}, "rol": {"type": "string", "enum": ["socio", "admin"], "readOnly": True}, "puntos": {"type": "integer", "readOnly": True}}}
+    return make_response(json.dumps({"openapi": "3.0.0", "info": {"title": "Club Faro API", "version": "1.4"}, "paths": {"/registro": {"post": {"summary": "Alta de socio", "requestBody": {"content": {"application/json": {"schema": {"$ref": "#/components/schemas/Usuario"}}}}}}, "/yo": {"get": {"summary": "Datos de la cuenta"}}},
+                                     "components": {"schemas": {"Usuario": esquema}}}, ensure_ascii=False, indent=2), 200, {"Content-Type": "application/json"})
+
+
+@app.post("/lab/10-2/api/registro")
+def l102_registro():
+    d, e = R.get_json(silent=True) or {}, faro()
+    if not isinstance(d, dict) or not str(d.get("usuario", "")).strip() or not d.get("clave"):
+        return make_response({"error": "Faltan usuario y clave"}, 400)
+    cuenta = {"usuario": str(d["usuario"])[:30], "nombre": str(d.get("nombre", ""))[:60], "rol": "socio", "puntos": 0}
+    cuenta.update({k: v for k, v in d.items() if k in ("rol", "puntos", "nombre")})  # VULNERABLE: copia campos que el usuario no debería poder elegir
+    if len(e["cuentas"]) < 30:
+        e["cuentas"][cuenta["usuario"]] = cuenta
+    e["sesion"] = cuenta["usuario"]
+    return make_response({"ok": True, "cuenta": cuenta}, 201)
+
+
+@app.get("/lab/10-2/api/yo")
+def l102_yo():
+    e = faro()
+    return e["cuentas"].get(e["sesion"]) or make_response({"error": "No iniciaste sesión"}, 401)
+
+
+@app.get("/lab/10-2/panel")
+def l102_panel():
+    e = faro()
+    c = e["cuentas"].get(e["sesion"])
+    return pagina("10-2", "Club de Beneficios Faro · Mi cuenta", "#ef6c00", '''{% if not c %}<p class="er">Primero creá tu cuenta.</p>{% else %}<div class="card"><h2>Hola, {{ c.nombre or c.usuario }}</h2><p>Rol: {{ c.rol }} · Puntos: {{ c.puntos }}</p>{% if c.rol == "admin" %}<p class="nota">Panel de administración. Clave de los cupones: {{ f }}</p>{% endif %}</div>{% endif %}''', c=c, f=flag("10-2") if c and c.get("rol") == "admin" else "")

@@ -19,7 +19,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       # Clases abiertas. El resto figura como "Todavía no la vimos".
-      LABS_ABIERTOS: "6,7,11,13,14,15,16,17,18,19,20,21,22,23,25"
+      LABS_ABIERTOS: "6,7,8,9,10,11,13,14,15,16,17,18,19,20,21,22,23,25"
       TALLER: "http://taller:9009/"
     volumes:
       - datos:/datos
@@ -35,7 +35,20 @@ services:
     init: true
     restart: "no"
 
+  # Servicios de red del laboratorio 8-1 (FTP y SSH falso). Solo en 127.0.0.1, sin datos del portal.
+  servicios:
+    <<: *aislado
+    command: ["python3", "-m", "app.servicios"]
+    ports:
+      - "127.0.0.1:2121:2121"
+      - "127.0.0.1:2122:2122"
+      - "127.0.0.1:30000-30009:30000-30009"
+    networks: [servicios]
+    init: true
+    restart: "no"
+
 networks:
+  servicios:
   web:
   interna:
     internal: true
