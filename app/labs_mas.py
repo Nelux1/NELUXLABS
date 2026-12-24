@@ -39,7 +39,7 @@ MAS = {
  "7-1": L(7, "La cocina a la vista", "Fácil", A01, "Clave expuesta en JavaScript",
   "Delibar es una app de pedidos. La página muestra el menú, pero los pedidos del local se consultan por una API con clave.",
   "Consultá la API interna de pedidos. La flag está en la respuesta.",
-  ["Abrí las DevTools y mirá qué archivos carga la página.", "En la pestaña de red o en el depurador, leé el archivo JavaScript completo, también los comentarios.", "La API espera la clave en una cabecera. Repetí el pedido con Repeater y agregala."],
+  ["Abrí las DevTools y mirá qué archivos carga la página.", "En la pestaña de red o en el depurador, leé el archivo JavaScript completo, también los comentarios.", "La API espera la clave en la cabecera X-Api-Key, y el archivo ya trae una función que hace el pedido. En la Consola de DevTools escribí verPedidos().then(console.log). También podés repetir el pedido con Repeater o con curl, agregando la cabecera."],
   "Le dieron la llave del depósito a cada persona que entra a mirar el menú.",
   ["Encontraste app.js entre los archivos de la página.", "Adentro estaban la dirección de la API y la clave.", "Hiciste el pedido con la cabecera X-Api-Key y la API respondió."],
   ("Sin la cabecera", "GET /lab/7-1/api/pedidos\n401 Unauthorized", "Con la clave del archivo", "GET /lab/7-1/api/pedidos\nX-Api-Key: dlb_...\n200 OK"),
