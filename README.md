@@ -99,6 +99,13 @@ Después de cambiarlo, ejecutá `sudo docker compose up -d`.
 
 Al empezar solo está abierto el primero. El siguiente se desbloquea cuando completás el anterior: cargar la flag, contar cómo la conseguiste y ponerle la criticidad. Volver a hacer un laboratorio no cierra los que ya abriste.
 
+## Pistas y puntaje
+
+- **Pistas:** cada laboratorio tiene 3. Se habilitan con el tiempo, contado desde que abrís el laboratorio por primera vez: una cada 5 minutos en los fáciles, 8 en los medios y 12 en los difíciles. Se abren de a una y quedan registradas.
+- **Puntaje:** un laboratorio fácil vale 100 puntos, uno medio 200 y uno difícil 300. Cada pista abierta resta un 25 %.
+- **Bono por la evaluación:** suma un 20 % si tu criticidad coincide con la de referencia y un 10 % si tu puntaje CVSS queda a 1.0 o menos del de referencia. Cuenta la evaluación que cargás al registrar el laboratorio: cambiarla después no mueve el puntaje.
+- El inicio, el comprobante y el informe final muestran el puntaje total y las pistas usadas (por ejemplo, 2/132).
+
 Para abrir todos de entrada, en `docker-compose.yml` cambiá:
 
 ```yaml

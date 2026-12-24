@@ -32,3 +32,5 @@ select{width:100%;font:24px VT,monospace;background:#020a06;color:#fff;border:2p
 @media(max-width:640px){.escala{font-size:15px}.marcador b{font-size:24px;min-width:80px}}
 @media(max-width:640px){.escala{table-layout:auto;border-spacing:2px}.escala td{padding:6px 1px}.ops span{min-width:0}}
 .fila.bloq{cursor:default;border-style:dotted;border-color:#1d4a30;background:#04120a}.fila.bloq:hover{border-color:#1d4a30}.fila.bloq>.nom{color:#6f8f7c}.fila.bloq .suave{font-size:14px}
+.pista{border:2px dashed #1d7a43;padding:10px 14px;margin:10px 0;background:#04140b}.pista.abierta{border-style:solid;border-color:#39ff7e}.pista>b{display:block;margin-bottom:6px;color:#39ff7e}.pista form{margin:0}.pista p{margin:0}
+.tag.p{background:#0b2b19;color:#9fe8bb;border:1px solid #1d7a43}

@@ -15,6 +15,7 @@ def lab_de(k):
 
 TERMINAL = {"8-1", "9-1", "9-2"}  # su segunda imagen es la salida de una herramienta, no una página
 from .explicar import EMPRESA, QUE_ES
+from ..puntaje import de, maximo, pistas_de
 
 AQUI = os.path.dirname(__file__)
 ESTATICO = os.path.join(AQUI, "..", "static")
@@ -35,8 +36,9 @@ def ordenar(hechos):
 
 
 class Informe(FPDF):
-    def __init__(self, nombre, codigo, hechos, ahora, paginas=None):
+    def __init__(self, nombre, codigo, hechos, ahora, paginas=None, res=None):
         super().__init__()
+        self.res = res
         self.nombre, self.codigo, self.hechos, self.ahora = nombre, codigo, hechos, ahora
         self.paginas, self.nuevas = paginas or {}, {}
         self.ids = ordenar(hechos)
@@ -276,7 +278,7 @@ class Informe(FPDF):
         self.sub("Alcance")
         filas = [("Dentro del alcance", f"{SITIO}/lab/ y todo lo que cuelga de esa dirección ({total} aplicaciones)."),
                  ("Fuera del alcance", "El portal de NELUXLABS, el equipo donde corre, la red local y las instalaciones de otras personas."),
-                 ("Período", self.ventana()), ("Realizado por", self.nombre + (f" (código {self.codigo})" if self.codigo else ""))]
+                 ("Período", self.ventana()), ("Realizado por", self.nombre + (f" (código {self.codigo})" if self.codigo else ""))] + ([("Puntaje", f"{self.res['puntos']} de {self.res['maximo']} · Pistas usadas {self.res['pistas']}/{self.res['pistas_total']}")] if self.res else [])
         self.filas(filas)
         self.sub("Metodología")
         self.texto("Se siguieron las fases de un pentest y se clasificó cada hallazgo con OWASP Top 10:2025 y CWE.")
@@ -583,7 +585,7 @@ class Informe(FPDF):
                 self.add_page()
                 w = min(165, (FIN + 5 - self.get_y() - resto) / prop)
             self.imagen(k + ".jpg", w, f"Figura {fig}B. {h['captura']}", pantalla, "" if k in TERMINAL else f"neluxlabs.test:8000/lab/{k}/")
-        self.contraste(k, como, self.alto(como, ANCHO - 12, 9, 4.7) + 48)
+        self.contraste(k, como, self.alto(como, ANCHO - 12, 9, 4.7) + 53)
 
     def prop(self, archivo):
         from PIL import Image
@@ -613,14 +615,16 @@ class Informe(FPDF):
             self.add_page()
         y = self.get_y()
         hc = self.alto(como, ANCHO - 12, 9, 4.7)
-        total = hc + 48
+        total = hc + 53
         self.caja(IZQ, y, ANCHO, total, None, VERDE, r=2.4)
         self.set_y(y + 4)
         self.rotulo("Tu informe frente al de referencia", IZQ + 6)
         self.corto("Cómo lo contaste", IZQ + 6, self.get_y(), 8, GRIS)
         self.ln(5)
         self.texto(como, IZQ + 6, ANCHO - 12, 9, 4.7)
-        self.ln(2.4)
+        n = pistas_de(a)
+        self.corto(f"Pistas usadas: {n}/{len(LABS[k]['pistas'])} · {de(k, a)} de {maximo(k)} puntos" + (f" (incluye {a['bono']} por tu evaluación)" if "bono" in a.keys() and a["bono"] else ""), IZQ + 6, self.get_y() + 1, 8.6, VERDE, "B")
+        self.ln(7.4)
         y = self.get_y()
         va, vr = cvss.leer(a["vector"]), cvss.leer(h["vector"])
         pa, pr = cvss.puntaje(va), cvss.puntaje(vr)
@@ -769,6 +773,6 @@ def comparar(tuya, ref):
     return ("Un nivel" if abs(n) == 1 else f"{abs(n)} niveles", "más alta" if n > 0 else "más baja")
 
 
-def armar(nombre, codigo, hechos, ahora):
-    """Se arma dos veces: la primera solo para saber en qué página cae cada cosa."""
-    return bytes(Informe(nombre, codigo, hechos, ahora, Informe(nombre, codigo, hechos, ahora).todo().nuevas).todo().output())
+def armar(nombre, codigo, hechos, ahora, res=None):
+    """Se arma dos veces: la primera solo para saber en qué página cae cada cosa. res: puntaje y pistas totales."""
+    return bytes(Informe(nombre, codigo, hechos, ahora, Informe(nombre, codigo, hechos, ahora, res=res).todo().nuevas, res=res).todo().output())

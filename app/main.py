@@ -6,6 +6,7 @@ from flask import Flask, abort, g, make_response, redirect, render_template, req
 from markupsafe import Markup
 from .labs import CLASES, LABS
 from . import cvss
+from .puntaje import BONO_CRITICIDAD, BONO_CVSS, CERCA, DESCUENTO, ESPERA, PUNTOS, bono, de, maximo, puntaje, resumen as resumen_de
 from .owasp import ENLACES, TOP10
 
 DATOS = os.environ.get("DATOS", "/datos")
@@ -36,10 +37,38 @@ def db():
         g.db.execute("CREATE TABLE IF NOT EXISTS logros(alumno TEXT, lab TEXT, nombre TEXT, como TEXT, fecha TEXT, PRIMARY KEY(alumno, lab))")
         # veces: cuántas veces lo resolvió. rehaciendo: 1 si apretó "Volver a hacerlo" y todavía no lo terminó.
         hay = {c["name"] for c in g.db.execute("PRAGMA table_info(logros)")}
-        for col, tipo in (("veces", "INTEGER NOT NULL DEFAULT 1"), ("rehaciendo", "INTEGER NOT NULL DEFAULT 0"), ("vector", "TEXT NOT NULL DEFAULT ''"), ("probabilidad", "TEXT NOT NULL DEFAULT ''"), ("criticidad", "TEXT NOT NULL DEFAULT ''")):
+        # pistas: cuántas había abierto al resolverlo por primera vez (es lo que cuenta para el puntaje)
+        for col, tipo in (("veces", "INTEGER NOT NULL DEFAULT 1"), ("rehaciendo", "INTEGER NOT NULL DEFAULT 0"), ("vector", "TEXT NOT NULL DEFAULT ''"), ("probabilidad", "TEXT NOT NULL DEFAULT ''"), ("criticidad", "TEXT NOT NULL DEFAULT ''"), ("pistas", "INTEGER NOT NULL DEFAULT 0"), ("bono", "INTEGER NOT NULL DEFAULT 0")):
             if col not in hay:
                 g.db.execute(f"ALTER TABLE logros ADD COLUMN {col} {tipo}")
+        # desde: cuándo abrió el laboratorio por primera vez. usadas: cuántas pistas abrió.
+        g.db.execute("CREATE TABLE IF NOT EXISTS pistas(alumno TEXT, lab TEXT, desde REAL NOT NULL, usadas INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(alumno, lab))")
     return g.db
+
+
+# ------------------------------------------------------------------ pistas y puntaje
+def estado_pistas(lab, crear=False):
+    """Cuántas pistas abrió el alumno, cuántas ya se pueden abrir y cuántos segundos faltan para la siguiente."""
+    fila = db().execute("SELECT desde, usadas FROM pistas WHERE alumno=? AND lab=?", (alumno_id(), lab)).fetchone()
+    if not fila:
+        if not crear:
+            return dict(usadas=0, listas=0, faltan=None, total=len(LABS[lab]["pistas"]))
+        db().execute("INSERT INTO pistas(alumno, lab, desde) VALUES(?,?,?)", (alumno_id(), lab, time.time()))
+        db().commit()
+        fila = {"desde": time.time(), "usadas": 0}
+    total, paso = len(LABS[lab]["pistas"]), ESPERA[LABS[lab]["nivel"]] * 60
+    pasado = time.time() - fila["desde"]
+    listas = min(total, int(pasado // paso))
+    faltan = None if listas >= total else int(paso * (listas + 1) - pasado) + 1
+    return dict(usadas=fila["usadas"], listas=listas, faltan=faltan, total=total)
+
+
+def resumen(hechos):
+    """Puntaje y pistas de todos los laboratorios abiertos, para el inicio y los PDF."""
+    return resumen_de(hechos, [k for k, l in LABS.items() if l["clase"] in ABIERTOS])
+
+
+app.jinja_env.globals.update(puntaje=puntaje, de=de, maximo=maximo, ESPERA=ESPERA, DESCUENTO=DESCUENTO, PUNTOS=PUNTOS, BONO_CRITICIDAD=BONO_CRITICIDAD, BONO_CVSS=BONO_CVSS, CERCA=CERCA)
 
 
 @app.teardown_appcontext
@@ -137,7 +166,7 @@ def inicio():
     por_clase = {c: [(k, l) for k, l in LABS.items() if l["clase"] == c] if c in ABIERTOS else [] for c in CLASES}
     total = sum(len(v) for v in por_clase.values())
     hechos = {k: h for k, h in logros().items() if any(k == x for ls in por_clase.values() for x, _ in ls)}
-    return render_template("inicio.html", clases=por_clase, hechos=hechos, total=total, abiertos=disponibles(hechos), ahora=pendiente(hechos))
+    return render_template("inicio.html", clases=por_clase, hechos=hechos, total=total, res=resumen(hechos), abiertos=disponibles(hechos), ahora=pendiente(hechos))
 
 
 @app.post("/entrar")
@@ -219,18 +248,20 @@ def desafio(lab):
             error = "La flag es correcta. Falta la criticidad: elegí una opción en cada fila, la probabilidad y la criticidad."
         else:
             crit = (cvss.vector(ev["v"]), ev["prob"], ev["crit"])
+            usadas = estado_pistas(lab)["usadas"]
             if hecho:  # se conserva la fecha y el relato de la primera vez
                 db().execute("UPDATE logros SET veces=veces+1, rehaciendo=0, vector=?, probabilidad=?, criticidad=? WHERE alumno=? AND lab=?", (*crit, alumno_id(), lab))
             else:
-                db().execute("INSERT INTO logros(alumno,lab,nombre,como,fecha,vector,probabilidad,criticidad) VALUES(?,?,?,?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M"), *crit))
+                db().execute("INSERT INTO logros(alumno,lab,nombre,como,fecha,vector,probabilidad,criticidad,pistas,bono) VALUES(?,?,?,?,?,?,?,?,?,?)", (alumno_id(), lab, session["nombre"], como, datetime.now(AR).strftime("%d/%m/%Y %H:%M"), *crit, usadas, bono(lab, crit[0], crit[2])))
             db().commit()
             session["festejo"] = lab
             return redirect(url_for("desafio", lab=lab))
     resuelto = bool(hecho and not hecho["rehaciendo"])
+    ps = estado_pistas(lab, crear=not resuelto)  # el reloj de las pistas arranca la primera vez que se abre
     festejo = resuelto and session.get("festejo") == lab
     if festejo:
         session.pop("festejo")
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, **evaluacion(hecho, request.form if request.method == "POST" else None))
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, ps=ps, **evaluacion(hecho, request.form if request.method == "POST" else None))
 
 
 def evaluacion(hecho, form=None):
@@ -240,6 +271,18 @@ def evaluacion(hecho, form=None):
     p = cvss.puntaje(v) if completo else None
     return dict(M=cvss.METRICAS, escala=cvss.ESCALA, v=v, puntos=p, nivel=cvss.nivel(p) if completo else "", ingles=cvss.INGLES,
                 prob=form.get("probabilidad", "") if form else hecho["probabilidad"] if hecho else "", crit=form.get("criticidad", "") if form else hecho["criticidad"] if hecho else "")
+
+
+@app.post("/desafio/<lab>/pista")
+def pista(lab):
+    """Abre la siguiente pista, si ya pasó el tiempo. Queda registrada y resta puntaje."""
+    chequear()
+    hecho = logros().get(lab)
+    ps = estado_pistas(lab, crear=True)
+    if not (hecho and not hecho["rehaciendo"]) and ps["usadas"] < ps["listas"]:
+        db().execute("UPDATE pistas SET usadas=usadas+1 WHERE alumno=? AND lab=?", (alumno_id(), lab))
+        db().commit()
+    return redirect(url_for("desafio", lab=lab) + "#pistas")
 
 
 @app.post("/desafio/<lab>/criticidad")
@@ -300,7 +343,7 @@ def informe():
     from .informe.armar import armar
     if not informe_listo():
         return redirect(url_for("inicio") + "#informe")
-    return pdf(armar(session["nombre"], session.get("codigo", ""), {k: h for k, h in logros().items() if h["criticidad"]}, datetime.now(AR)), "Informe-pentest-NELUXLABS")
+    return pdf(armar(session["nombre"], session.get("codigo", ""), {k: h for k, h in logros().items() if h["criticidad"]}, datetime.now(AR), resumen(logros())), "Informe-pentest-NELUXLABS")
 
 
 def pdf(datos, nombre):
@@ -316,7 +359,7 @@ def comprobante():
     hechos = logros()
     if not hechos:
         return redirect(url_for("inicio"))
-    return pdf(armar(session["nombre"], session.get("codigo", ""), hechos, datetime.now(AR)), "NELUXLABS")
+    return pdf(armar(session["nombre"], session.get("codigo", ""), hechos, datetime.now(AR), resumen(hechos), de, maximo), "NELUXLABS")
 
 
 # ------------------------------------------------------------------ 15-1  IDOR
