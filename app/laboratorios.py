@@ -83,14 +83,22 @@ def clave_api():
 
 @app.get("/lab/7-1/")
 def l71():
-    return pagina("7-1", "Delibar", "#a13a3a", '<div class="card"><h2>El menú de hoy</h2><ul id="menu"></ul></div><script src="/lab/7-1/app.js"></script>')
+    return pagina("7-1", "Delibar", "#a13a3a", '''<div class="card"><nav><a href="#menu">Menú</a><a href="#horarios">Horarios</a><a href="#pedir">Hacer un pedido</a></nav></div>
+<div class="card"><h2>El menú de hoy</h2><ul id="menu"></ul></div>
+<div class="card" id="horarios"><h2>Horarios</h2><p>Lunes a sábado, de 11 a 15 y de 19 a 23. Domingos solo al mediodía.</p><p>Av. Belgrano 1450 · Envíos en un radio de 3 km.</p></div>
+<div class="card" id="pedir"><h2>Hacer un pedido</h2><p><select id="plato"></select> <button type="button" onclick="pedir()">Pedir</button></p><p id="aviso" class="nota"></p></div>
+<script src="/lab/7-1/app.js"></script>''')
 
 
 @app.get("/lab/7-1/app.js")
 def l71js():
     return texto('''// Delibar - menú
-const PLATOS = ["Milanesa con puré", "Tarta de verdura", "Ñoquis"];
-document.getElementById("menu").innerHTML = PLATOS.map(p => "<li>" + p + "</li>").join("");
+const PLATOS = [["Milanesa con puré", 9800], ["Tarta de verdura", 7200], ["Ñoquis con tuco", 8500], ["Flan casero", 3900]];
+document.getElementById("menu").innerHTML = PLATOS.map(p => "<li>" + p[0] + " · $" + p[1].toLocaleString("es-AR") + "</li>").join("");
+document.getElementById("plato").innerHTML = PLATOS.map(p => "<option>" + p[0] + "</option>").join("");
+function pedir() {
+  document.getElementById("aviso").textContent = "Gracias. Por ahora los pedidos se confirman por teléfono: 351 555-0142.";
+}
 
 // Panel del local. TODO: pasar esto al servidor antes de publicar
 const API = "/lab/7-1/api/pedidos";

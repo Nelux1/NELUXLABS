@@ -146,7 +146,10 @@ def sin_copias(r):
 @app.errorhandler(403)
 @app.errorhandler(404)
 def error(e):
-    return render_template("error.html", codigo=e.code), e.code
+    # Si el error pasa dentro de un laboratorio, se ofrece volver a ese laboratorio y no solo al inicio.
+    m = re.match(r"/(?:lab|desafio)/(\d+-\d+)", request.path)
+    lab = m.group(1) if m and m.group(1) in LABS and LABS[m.group(1)]["clase"] in ABIERTOS else None
+    return render_template("error.html", codigo=e.code, lab=lab, l=LABS.get(lab)), e.code
 
 
 def chequear():
