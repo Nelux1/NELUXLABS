@@ -89,7 +89,7 @@ def armar(nombre, codigo, hechos, ahora, res=None, puntaje=None, maximo=None):
             y = p.get_y() + 1.5
             etiqueta(h["criticidad"], 15, y, 26)
             p.set_text_color(*NEGRO)
-            p.text(45, y + 4.6, ok(f"según el alumno · probabilidad {h['probabilidad'].lower()} · puntaje {x:.1f} ({cvss.nivel(x)})"))
+            p.text(45, y + 4.6, ok(f"probabilidad {h['probabilidad'].lower()} · puntaje {x:.1f} ({cvss.nivel(x)})"))
             p.set_y(y + 7)
             linea(h["vector"], 12, GRIS, 5)
         else:

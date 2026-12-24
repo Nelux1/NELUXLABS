@@ -13,3 +13,11 @@ TOP10 = [
     ("LLM01:2026", "Prompt Injection", "Inyección de prompt (Top 10 para LLM)", "https://genai.owasp.org/llmrisk/llm01-prompt-injection/"),
 ]
 ENLACES = {c: u for c, _, _, u in TOP10}
+
+
+def categoria(owasp):
+    """Para mostrar en la explicación: a qué lista pertenece, el código, el nombre en castellano y en inglés, y el enlace."""
+    c = owasp.split()[0]
+    _, ingles, nombre, url = next(x for x in TOP10 if x[0] == c)
+    lista = "OWASP Top 10 para aplicaciones LLM 2026" if c.startswith("LLM") else "OWASP Top 10:2025"
+    return dict(lista=lista, codigo=c.split(":")[0], nombre=nombre.replace(" (Top 10 para LLM)", ""), ingles=ingles, url=url)

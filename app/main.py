@@ -7,7 +7,7 @@ from markupsafe import Markup
 from .labs import CLASES, LABS
 from . import cvss
 from .puntaje import BONO_CRITICIDAD, BONO_CVSS, CERCA, DESCUENTO, ESPERA, PUNTOS, bono, de, maximo, puntaje, resumen as resumen_de
-from .owasp import ENLACES, TOP10
+from .owasp import ENLACES, TOP10, categoria
 
 DATOS = os.environ.get("DATOS", "/datos")
 EN_ORDEN = os.environ.get("EN_ORDEN", "si").lower() not in ("no", "0", "false")
@@ -107,7 +107,7 @@ def logros():
     return {r["lab"]: r for r in db().execute("SELECT * FROM logros WHERE alumno=?", (alumno_id(),))}
 
 
-app.jinja_env.globals.update(LABS=LABS, token=token, enlace_owasp=lambda t: ENLACES.get(t.split()[0]))
+app.jinja_env.globals.update(LABS=LABS, token=token, categoria=categoria, enlace_owasp=lambda t: ENLACES.get(t.split()[0]))
 
 
 @app.before_request
