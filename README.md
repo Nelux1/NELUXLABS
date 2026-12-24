@@ -152,7 +152,7 @@ Los laboratorios de estas clases se resuelven con las herramientas de la clase, 
 - **9-1:** `wpscan --url http://neluxlabs.test:8000/lab/9-1/ -e u,p,cb --plugins-detection passive`
 - **9-2:** `nuclei -u http://neluxlabs.test:8000/lab/9-2 -tags git` y [git-dumper](https://github.com/arthaud/git-dumper) (`pip install git-dumper`).
 - **10-1 y 10-2:** el navegador y sus DevTools (pestaña Red, Editar y reenviar). Quien ya conozca Burp o ZAP también los puede usar.
-- **12-1:** Wireshark sobre la interfaz `nl-oficina`, con el filtro `http.request.method == "POST"`. También sirve `tshark -i nl-oficina -Y 'http.request.method == "POST"' -V`.
+- **12-1:** Wireshark sobre la interfaz `nl-oficina`, con el filtro `http.request.method == "POST"`. En el paquete, abrí "HTML Form URL Encoded" o usá clic derecho, Seguir, Flujo HTTP.
 
 Antes de empezar:
 
