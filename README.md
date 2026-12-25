@@ -59,10 +59,11 @@ Lo que sí tenés que hacer al volver es **entrar con el mismo nombre y apellido
 1. Entrá con tu nombre y apellido. Si te dieron un código de alumno, cargalo también. Usá siempre los mismos datos, porque tus flags dependen de ellos.
 2. Elegí un laboratorio y leé el objetivo.
 3. Explotá la falla hasta conseguir una flag como `NELUX{0123456789abcdef}`.
-4. Cargá la flag y contá en una o dos frases cómo lo hiciste. Ahí se muestra qué falla era y cómo se corrige.
-5. Calculá la criticidad con la calculadora CVSS 3.1, pensá la probabilidad y elegí el nivel que te parezca.
-6. Desde el inicio podés descargar un comprobante en PDF, con tu explicación y tu criticidad de cada laboratorio.
-7. Al terminar los laboratorios de las 24 clases, con la criticidad de cada uno, se habilita el **informe final**: un informe de pentest completo en PDF, con resumen ejecutivo, gráficos, evidencia, cálculo CVSS y recomendaciones. Compara tu evaluación con la de referencia. La clase 25 es extra: si la hacés, se suma.
+4. Cuando la conseguís, abajo del laboratorio aparece un aviso con la flag y dos botones: **Copiar** y **Cargarla en la consigna**. Sale aunque la flag te haya llegado por una API, un archivo, una cabecera o una cookie (con Burp, curl o la consola): al volver a la pestaña del laboratorio la vas a ver, y al abrir la consigna ya está cargada.
+5. Cargá la flag y contá en una o dos frases cómo lo hiciste. Ahí se muestra qué falla era y cómo se corrige.
+6. Calculá la criticidad con la calculadora CVSS 3.1, pensá la probabilidad y elegí el nivel que te parezca.
+7. Desde el inicio podés descargar un comprobante en PDF, con tu explicación y tu criticidad de cada laboratorio.
+8. Al terminar los laboratorios de las 24 clases, con la criticidad de cada uno, se habilita el **informe final**: un informe de pentest completo en PDF, con resumen ejecutivo, gráficos, evidencia, cálculo CVSS y recomendaciones. Compara tu evaluación con la de referencia. La clase 25 es extra: si la hacés, se suma.
 
 8. Con **Volver a hacerlo** repetís un laboratorio con una flag nueva. Lo que ya habías resuelto sigue registrado.
 

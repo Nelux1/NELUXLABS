@@ -140,7 +140,35 @@ def sin_copias(r):
     # Sin esto, el botón Atrás del navegador muestra el progreso viejo.
     if request.endpoint != "static":
         r.headers["Cache-Control"] = "no-store"
+        anotar_flag(r)
     return r
+
+
+FLAG_RE = re.compile(r"NELUX\{[0-9a-f]{16}\}")
+TEXTO = ("text/", "application/json", "application/javascript", "application/xml", "application/x-php")
+
+
+def anotar_flag(r):
+    """Si una respuesta de un laboratorio le entrega su flag al alumno, se anota en su sesión.
+    Llega de muchas formas: en la página, en una API, en un archivo, en una cabecera o en una cookie.
+    Con eso, el laboratorio ofrece copiarla y la consigna la trae cargada."""
+    m = re.match(r"^/lab/(\d+-\d+)/", request.path)
+    if not m or m[1] not in LABS or not session.get("nombre"):
+        return
+    partes = [f"{k}: {v}" for k, v in r.headers.items()]
+    if not r.direct_passthrough and (r.mimetype or "").startswith(TEXTO) and (r.content_length or 0) < 2_000_000:
+        partes.append(r.get_data(as_text=True))
+    if not FLAG_RE.search("\n".join(partes)):
+        return
+    f = flag(m[1])
+    if f in "\n".join(partes) and session.get("vistas", {}).get(m[1]) != f:
+        session["vistas"] = {**session.get("vistas", {}), m[1]: f}
+
+
+def flag_vista(lab):
+    """La flag que el alumno ya consiguió en el laboratorio y todavía sirve (cambia al volver a hacerlo)."""
+    f = session.get("vistas", {}).get(lab)
+    return f if f and f == flag(lab) else None
 
 
 @app.errorhandler(403)
@@ -261,11 +289,23 @@ def desafio(lab):
             session["festejo"] = lab
             return redirect(url_for("desafio", lab=lab))
     resuelto = bool(hecho and not hecho["rehaciendo"])
+    cargada = False
+    if request.method == "GET" and not resuelto and (vista := flag_vista(lab)):
+        puesta, cargada = vista, True
     ps = estado_pistas(lab, crear=not resuelto)  # el reloj de las pistas arranca la primera vez que se abre
     festejo = resuelto and session.get("festejo") == lab
     if festejo:
         session.pop("festejo")
-    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, como=como, ps=ps, **evaluacion(hecho, request.form if request.method == "POST" else None))
+    return render_template("desafio.html", id=lab, l=LABS[lab], hecho=hecho, resuelto=resuelto, festejo=festejo, sig=siguiente(lab, hechos) if completo(lab, hechos) or not EN_ORDEN else None, fin=pendiente(hechos) is None, error=error, puesta=puesta, cargada=cargada, como=como, ps=ps, **evaluacion(hecho, request.form if request.method == "POST" else None))
+
+
+@app.get("/flag/<lab>")
+def flag_encontrada(lab):
+    """Para el aviso del laboratorio: ¿ya apareció tu flag en alguna respuesta?"""
+    if lab not in LABS or not session.get("nombre"):
+        return {"flag": None}
+    h = logros().get(lab)
+    return {"flag": flag_vista(lab), "resuelto": bool(h and not h["rehaciendo"])}
 
 
 def evaluacion(hecho, form=None):
