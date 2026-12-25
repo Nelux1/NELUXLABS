@@ -156,6 +156,10 @@ DATOS=.datos .venv/bin/gunicorn --threads 64 --keep-alive 0 -b 127.0.0.1:8000 ap
 - **Burp dice `Unknown host: neluxlabs.test`:** falta el nombre en tu máquina, o lo agregaste recién y Burp todavía recuerda la respuesta anterior. Ejecutá `./instalar.sh`, esperá medio minuto y recargá.
 - **La página queda cargando:** Intercept está prendido en Burp. Apagalo.
 - **`Cannot connect to the Docker daemon`:** Docker está apagado. Ejecutá `./instalar.sh`.
+- **El script queda en `Prendiendo Docker` un par de minutos:** no está colgado. En Kali suelen estar prendidos NetworkManager y `systemd-networkd` a la vez. Docker espera a que el sistema diga que hay red, y `systemd-networkd` no lo dice nunca hasta que se rinde, a los 2 minutos. Para que arranque al instante, apagá el que no usás (tu red la sigue manejando NetworkManager):
+  ```bash
+  sudo systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.service systemd-networkd.socket
+  ```
 - **La flag no es válida:** fijate que hayas entrado con el mismo nombre y código con los que la conseguiste.
 
 ## Sumar un laboratorio

@@ -18,6 +18,16 @@ fi
 
 if ! $SUDO docker info >/dev/null 2>&1; then
   paso "Prendiendo Docker"
+  # Docker espera a network-online.target. Con NetworkManager y systemd-networkd prendidos a la vez,
+  # systemd-networkd-wait-online no recibe nunca "conectado" y Docker arranca recién cuando vence (unos 2 min).
+  if systemctl is-enabled --quiet systemd-networkd-wait-online.service 2>/dev/null \
+     && systemctl is-active --quiet NetworkManager 2>/dev/null; then
+    echo "  Puede tardar hasta 2 minutos sin mostrar nada: no está colgado, esperá."
+    echo "  Para que arranque al instante la próxima vez (tu red la sigue manejando NetworkManager):"
+    echo "    sudo systemctl disable --now systemd-networkd-wait-online.service systemd-networkd.service systemd-networkd.socket"
+  else
+    echo "  Puede tardar un poco la primera vez."
+  fi
   $SUDO systemctl start docker || fallo "No se pudo prender Docker. Probá con: sudo systemctl status docker"
 fi
 
